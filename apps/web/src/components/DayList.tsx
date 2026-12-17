@@ -2,6 +2,7 @@ import type { DaySummary, PlannedVsDone } from '../api/types'
 import { formatKm, formatPace, formatWeekday } from '../lib/format'
 import { StatusBadge } from './StatusBadge'
 import { StepTable } from './StepTable'
+import { TrashIcon } from '../icons/src/icons/trash'
 
 interface Props {
   days: DaySummary[]
@@ -39,6 +40,7 @@ function WorkoutItem({ item, onDelete }: { item: PlannedVsDone; onDelete: (id: n
             className="button button--ghost"
             onClick={() => onDelete(planned.id)}
           >
+            <TrashIcon size={16} />
             Remover treino planejado
           </button>
         </div>

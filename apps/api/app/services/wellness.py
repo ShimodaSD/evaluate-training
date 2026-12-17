@@ -9,26 +9,113 @@ from __future__ import annotations
 import datetime as dt
 import statistics
 from collections import defaultdict
+from collections.abc import Callable
+from concurrent.futures import ThreadPoolExecutor
 from typing import Any
 
+from sqlalchemy import select
+from sqlalchemy.exc import IntegrityError
+from sqlalchemy.orm import Session
+
 from app.integrations.garmin.client import GarminClient
+from app.models.wellness import WellnessRecord
 from app.schemas.wellness import Readiness, WellnessDay, WellnessReport, WellnessSignal
 
 DAYS = 28
 MIN_BASELINE_DAYS = 7
+# Antes do relógio sincronizar a noite, só sobra o estresse de ontem: não basta para um veredito.
+MIN_SIGNALS = 3
 DEFAULT_SLEEP_NEED_S = 8 * 3600
+FIELDS = (
+    "resting_hr",
+    "hrv_last_night",
+    "hrv_status",
+    "hrv_low",
+    "hrv_high",
+    "sleep_s",
+    "sleep_score",
+    "sleep_need_s",
+    "body_battery_max",
+    "stress_avg",
+    "steps",
+    "vo2max",
+)
 
 
-def fetch_wellness(client: GarminClient, today: dt.date, days: int = DAYS) -> WellnessReport:
-    start = today - dt.timedelta(days=days - 1)
-    period = {"startDate": start.isoformat(), "endDate": today.isoformat()}
-    return build_report(
-        today,
-        summaries=client.get_json("/usersummary-service/v2/dailysummaries", period),
-        hrv=client.get_json(f"/hrv-service/hrv/daily/{start}/{today}"),
-        sleep=client.get_json("/sleep-service/sleep/dailySleepSummariesByDate", period),
-        vo2max=client.get_json(f"/metrics-service/metrics/maxmet/daily/{start}/{today}"),
-    )
+def _dates(start: dt.date, end: dt.date) -> list[dt.date]:
+    return [start + dt.timedelta(days=i) for i in range((end - start).days + 1)]
+
+
+def _month_end(day: dt.date) -> dt.date:
+    return (day.replace(day=28) + dt.timedelta(days=4)).replace(day=1) - dt.timedelta(days=1)
+
+
+def load_report(
+    db: Session,
+    day: dt.date,
+    today: dt.date,
+    client_factory: Callable[[], GarminClient],
+) -> WellnessReport:
+    """Lê do banco o mês do dia (e os 28 dias da linha de base); só busca na Garmin o que falta.
+
+    Vai à Garmin: a semana atual, dias ainda sem registro e dias lidos antes de terminarem.
+    """
+    low = min(day.replace(day=1), day - dt.timedelta(days=DAYS - 1))
+    high = min(_month_end(day), today)
+    query = select(WellnessRecord).where(WellnessRecord.date.between(low, high))
+    rows = {r.date: r for r in db.scalars(query)}
+
+    week_start = today - dt.timedelta(days=today.weekday())
+    stale = [
+        d
+        for d in _dates(low, high)
+        if (r := rows.get(d)) is None or d >= week_start or r.fetched_on <= d
+    ]
+    if stale:
+        with client_factory() as client:
+            fetched = fetch_garmin(client, stale[0], stale[-1])
+        empty = dict.fromkeys(FIELDS)
+        for d in _dates(stale[0], stale[-1]):
+            db.merge(WellnessRecord(date=d, fetched_on=today, **{**empty, **fetched.get(d, {})}))
+        try:
+            db.commit()
+        except IntegrityError:
+            # Outra requisição (ex.: pré-carga do dia anterior) gravou os mesmos dias antes.
+            db.rollback()
+        rows = {r.date: r for r in db.scalars(query)}
+    return build_report(day, list(rows.values()))
+
+
+def fetch_garmin(client: GarminClient, start: dt.date, end: dt.date) -> dict[dt.date, dict]:
+    """Dados diários de start a end, em blocos de 28 dias (o tamanho que a Garmin já atende)."""
+    days: dict[dt.date, dict] = defaultdict(dict)
+    while start <= end:
+        stop = min(end, start + dt.timedelta(days=DAYS - 1))
+        for d, fields in _fetch_block(client, start, stop).items():
+            days[d].update(fields)
+        start = stop + dt.timedelta(days=1)
+    return days
+
+
+def _fetch_block(client: GarminClient, start: dt.date, end: dt.date) -> dict[dt.date, dict]:
+    period = {"startDate": start.isoformat(), "endDate": end.isoformat()}
+    # As 4 consultas são independentes: em paralelo, a página espera ~1 em vez de 4.
+    with ThreadPoolExecutor(max_workers=4) as pool:
+        summaries, hrv, sleep, vo2max = (
+            pool.submit(client.get_json, path, params)
+            for path, params in (
+                ("/usersummary-service/v2/dailysummaries", period),
+                (f"/hrv-service/hrv/daily/{start}/{end}", None),
+                ("/sleep-service/sleep/dailySleepSummariesByDate", period),
+                (f"/metrics-service/metrics/maxmet/daily/{start}/{end}", None),
+            )
+        )
+        return parse_garmin(
+            summaries=summaries.result(),
+            hrv=hrv.result(),
+            sleep=sleep.result(),
+            vo2max=vo2max.result(),
+        )
 
 
 def _get(data: Any, *keys: str) -> Any:
@@ -42,7 +129,8 @@ def _dated(items: Any) -> list[dict]:
     return [i for i in items or [] if isinstance(i, dict) and i.get("calendarDate")]
 
 
-def _merge_days(summaries: Any, hrv: Any, sleep: Any) -> list[WellnessDay]:
+def parse_garmin(*, summaries: Any, hrv: Any, sleep: Any, vo2max: Any) -> dict[dt.date, dict]:
+    """Junta as 4 respostas da Garmin em campos de WellnessRecord por dia."""
     rows: dict[str, dict[str, Any]] = defaultdict(dict)
     for s in _dated(_get(summaries, "data")):
         rows[s["calendarDate"]].update(
@@ -53,7 +141,10 @@ def _merge_days(summaries: Any, hrv: Any, sleep: Any) -> list[WellnessDay]:
         )
     for h in _dated(_get(hrv, "hrvSummaries")):
         rows[h["calendarDate"]].update(
-            hrv_last_night=h.get("lastNightAvg"), hrv_status=h.get("status")
+            hrv_last_night=h.get("lastNightAvg"),
+            hrv_status=h.get("status"),
+            hrv_low=_get(h, "baseline", "balancedLow"),
+            hrv_high=_get(h, "baseline", "balancedUpper"),
         )
     # O sono vem na data em que você acordou: o registro de hoje é a noite passada.
     for s in _dated(sleep):
@@ -63,7 +154,9 @@ def _merge_days(summaries: Any, hrv: Any, sleep: Any) -> list[WellnessDay]:
             sleep_score=_get(s, "sleepScores", "overall", "value"),
             sleep_need_s=need_min * 60 if need_min else None,
         )
-    return [WellnessDay(date=d, **r) for d, r in sorted(rows.items())]
+    for v in _dated([_get(item, "generic") for item in vo2max or []]):
+        rows[v["calendarDate"]]["vo2max"] = v.get("vo2MaxPreciseValue")
+    return {dt.date.fromisoformat(d): r for d, r in rows.items()}
 
 
 def _hours(seconds: int) -> str:
@@ -130,7 +223,7 @@ def _stress_signal(yesterday: WellnessDay | None) -> WellnessSignal | None:
 
 
 def _readiness(signals: list[WellnessSignal]) -> Readiness | None:
-    if not signals:
+    if len(signals) < MIN_SIGNALS:
         return None
     critical = sum(s.level == "critical" for s in signals)
     warning = sum(s.level == "warning" for s in signals)
@@ -141,25 +234,23 @@ def _readiness(signals: list[WellnessSignal]) -> Readiness | None:
     return "ready"
 
 
-def build_report(
-    today: dt.date, *, summaries: Any, hrv: Any, sleep: Any, vo2max: Any
-) -> WellnessReport:
-    days = _merge_days(summaries, hrv, sleep)
-    by_date = {d.date: d for d in days}
-    day = by_date.get(today, WellnessDay(date=today))
+def build_report(today: dt.date, records: list[WellnessRecord]) -> WellnessReport:
+    """Veredito do dia `today` a partir dos registros salvos (o mês dele e os 28 dias antes)."""
+    by_date = {r.date: r for r in records}
+    record = by_date.get(today)
+    day = _as_day(record) if record else WellnessDay(date=today)
 
-    previous = [d.resting_hr for d in days if d.date < today and d.resting_hr is not None]
+    window_start = today - dt.timedelta(days=DAYS - 1)
+    window = sorted((r for r in records if window_start <= r.date <= today), key=lambda r: r.date)
+    previous = [r.resting_hr for r in window if r.date < today and r.resting_hr is not None]
     baseline = statistics.median(previous) if len(previous) >= MIN_BASELINE_DAYS else None
 
-    hrv_today = next(
-        (h for h in _get(hrv, "hrvSummaries") or [] if h.get("calendarDate") == today.isoformat()),
-        None,
+    hrv_range = (
+        (record.hrv_low, record.hrv_high)
+        if record and record.hrv_low is not None and record.hrv_high is not None
+        else None
     )
-    low, high = (
-        _get(hrv_today, "baseline", "balancedLow"),
-        _get(hrv_today, "baseline", "balancedUpper"),
-    )
-    hrv_range = (low, high) if low is not None and high is not None else None
+    yesterday = by_date.get(today - dt.timedelta(days=1))
 
     signals = [
         s
@@ -168,14 +259,16 @@ def build_report(
             _resting_hr_signal(day, baseline),
             _sleep_signal(day),
             _body_battery_signal(day),
-            _stress_signal(by_date.get(today - dt.timedelta(days=1))),
+            _stress_signal(_as_day(yesterday) if yesterday else None),
         )
         if s is not None
     ]
 
-    vo2 = [
-        v for item in vo2max or [] if (v := _get(item, "generic", "vo2MaxPreciseValue")) is not None
-    ]
+    vo2 = [r.vo2max for r in window if r.vo2max is not None]
+    month = sorted(
+        (r for r in records if (r.date.year, r.date.month) == (today.year, today.month)),
+        key=lambda r: r.date,
+    )
     return WellnessReport(
         date=today,
         readiness=_readiness(signals),
@@ -184,5 +277,9 @@ def build_report(
         hrv_range=hrv_range,
         vo2max=vo2[-1] if vo2 else None,
         vo2max_change=round(vo2[-1] - vo2[0], 1) if len(vo2) > 1 else None,
-        days=days,
+        days=[_as_day(r) for r in month],
     )
+
+
+def _as_day(record: WellnessRecord) -> WellnessDay:
+    return WellnessDay.model_validate(record, from_attributes=True)

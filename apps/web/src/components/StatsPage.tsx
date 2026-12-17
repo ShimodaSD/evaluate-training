@@ -1,7 +1,8 @@
 import useSWR from 'swr'
 import { fetcher, statsKey } from '../api/client'
 import type { TrainingStats } from '../api/types'
-import { PACE_LABEL, formatKm, formatShortDate } from '../lib/format'
+import { formatKm, formatShortDate } from '../lib/format'
+import { PaceLabel } from './PaceLabel'
 import { EmptyWeek } from './EmptyWeek'
 import { StatusBadge } from './StatusBadge'
 
@@ -85,13 +86,13 @@ export function StatsPage({ onAddPlan }: { onAddPlan: () => void }) {
           </div>
           <div>
             <dt>Trechos com pace avaliado</dt>
-            <dd>
+            <dd className="pace-list">
               {paceTotal === 0
                 ? 'Nenhum treino com pace alvo'
                 : (['in_range', 'fast', 'slow'] as const).map((status) => (
-                    <span key={status} className={`pace pace--${status}`}>
-                      {`${PACE_LABEL[status]}: ${stats.pace[status]} (${pct(stats.pace[status], paceTotal)}%) `}
-                    </span>
+                    <PaceLabel key={status} status={status}>
+                      {`: ${stats.pace[status]} (${pct(stats.pace[status], paceTotal)}%)`}
+                    </PaceLabel>
                   ))}
             </dd>
           </div>

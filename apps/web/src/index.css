@@ -1,69 +1,53 @@
+/* Paleta Kyoto Dusk: #0A1633 → #1E3D6E → #8294A8 → #EBAE7E → #E66C27 */
 :root {
-  color-scheme: light;
-  --surface-0: #f4f4f2;
-  --surface-1: #fcfcfb;
-  --border: #e2e1dc;
-  --text-primary: #0b0b0b;
-  --text-secondary: #52514e;
-  --text-muted: #6f6e69;
-  --accent: #2a78d6;
-  --accent-ink: #ffffff;
-  --series-planned: #b4b2aa;
-  --series-done: #2a78d6;
-  --good: #0a7a2f;
-  --good-bg: #e3f4e8;
-  --warning: #8a5a00;
-  --warning-bg: #fdf1d6;
-  --critical: #b42323;
-  --critical-bg: #fbe5e4;
-  --radius: 12px;
+  /* Segue o tema do sistema; cada token define o par claro/escuro com light-dark(). */
+  color-scheme: light dark;
+  --dusk-0: #0a1633;
+  --dusk-25: #1e3d6e;
+  --dusk-50: #8294a8;
+  --dusk-75: #ebae7e;
+  --dusk-100: #e66c27;
+  --gradient-kyoto-dusk: linear-gradient(
+    90deg,
+    var(--dusk-0) 0%,
+    var(--dusk-25) 25%,
+    var(--dusk-50) 50%,
+    var(--dusk-75) 75%,
+    var(--dusk-100) 100%
+  );
+  /* Metade quente do degradê: aparece sobre fundo claro e escuro. */
+  --gradient-dusk-glow: linear-gradient(90deg, var(--dusk-50), var(--dusk-75), var(--dusk-100));
+
+  --surface-0: light-dark(#f6f0e8, #0a1633);
+  --surface-1: light-dark(#fffbf6, #10204a);
+  --surface-2: light-dark(#efe5d8, #162b5a);
+  --border: light-dark(#e2d5c5, #25457a);
+  --text-primary: light-dark(#0a1633, #f5eee6);
+  --text-secondary: light-dark(#1e3d6e, #c9d3de);
+  --text-muted: light-dark(#56677d, #94a4b6);
+  --accent: light-dark(#ae4c17, #f08a4b);
+  --primary: light-dark(#0a1633, #e66c27);
+  --primary-ink: light-dark(#fff7ee, #0a1633);
+  --series-planned: light-dark(#71849a, #8294a8);
+  --series-done: light-dark(#d9611f, #e66c27);
+  --good: light-dark(#1d6b45, #7bd8a2);
+  --good-bg: light-dark(#e2efe5, #123a35);
+  --warning: light-dark(#8a4b0f, #f2b97a);
+  --warning-bg: light-dark(#fbe8d4, #3b2c22);
+  --critical: light-dark(#a82a23, #ff9283);
+  --critical-bg: light-dark(#f9e0da, #3e1f2a);
+  --glow: light-dark(rgb(235 174 126 / 0.35), rgb(30 61 110 / 0.85));
+  --shadow: light-dark(0 1px 2px rgb(10 22 51 / 0.04), 0 10px 30px -18px rgb(10 22 51 / 0.25));
+  --radius: 16px;
+  --radius-sm: 10px;
   font-family:
     system-ui,
     -apple-system,
     'Segoe UI',
     Roboto,
     sans-serif;
-  line-height: 1.45;
-}
-
-@media (prefers-color-scheme: dark) {
-  :root:not([data-theme='light']) {
-    color-scheme: dark;
-    --surface-0: #111110;
-    --surface-1: #1a1a19;
-    --border: #2e2e2c;
-    --text-primary: #f0efec;
-    --text-secondary: #c3c2b7;
-    --text-muted: #9a998f;
-    --accent: #3987e5;
-    --series-planned: #5b5a55;
-    --series-done: #3987e5;
-    --good: #5fd27f;
-    --good-bg: #16301e;
-    --warning: #f0b84a;
-    --warning-bg: #3a2c10;
-    --critical: #f08080;
-    --critical-bg: #3b1818;
-  }
-}
-
-:root[data-theme='dark'] {
-  color-scheme: dark;
-  --surface-0: #111110;
-  --surface-1: #1a1a19;
-  --border: #2e2e2c;
-  --text-primary: #f0efec;
-  --text-secondary: #c3c2b7;
-  --text-muted: #9a998f;
-  --accent: #3987e5;
-  --series-planned: #5b5a55;
-  --series-done: #3987e5;
-  --good: #5fd27f;
-  --good-bg: #16301e;
-  --warning: #f0b84a;
-  --warning-bg: #3a2c10;
-  --critical: #f08080;
-  --critical-bg: #3b1818;
+  line-height: 1.5;
+  -webkit-font-smoothing: antialiased;
 }
 
 * {
@@ -72,19 +56,149 @@
 
 body {
   margin: 0;
-  background: var(--surface-0);
+  min-height: 100vh;
+  background:
+    radial-gradient(1100px 420px at 50% -180px, var(--glow), transparent 70%), var(--surface-0);
   color: var(--text-primary);
 }
 
 h1,
 h2 {
   margin: 0;
+  letter-spacing: -0.02em;
+}
+
+/* Barra lateral com a marca e as visões; no celular vira uma barra no topo. */
+.shell {
+  display: grid;
+  grid-template-columns: 232px minmax(0, 1fr);
+  min-height: 100dvh;
+}
+
+.sidebar {
+  position: sticky;
+  top: 0;
+  align-self: start;
+  block-size: 100dvh;
+  display: flex;
+  flex-direction: column;
+  gap: 28px;
+  padding: 28px 16px;
+  border-inline-end: 1px solid var(--border);
+  background: color-mix(in srgb, var(--surface-1) 60%, transparent);
+}
+
+.sidebar .brand {
+  padding-inline: 8px;
+}
+
+.sidebar__nav {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.sidebar__nav .button {
+  justify-content: flex-start;
+  padding: 10px 12px;
+}
+
+/* Recolher fica no topo, ao lado da marca, onde se espera esse controle. */
+.sidebar__top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding-block-end: 20px;
+  border-block-end: 1px solid var(--border);
+}
+
+.sidebar__toggle {
+  flex: none;
+  padding: 7px;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .shell {
+    transition: grid-template-columns 0.2s ease;
+  }
+}
+
+/* Recolhida: só ícones; os rótulos continuam como nome acessível. */
+.shell--collapsed {
+  grid-template-columns: 72px minmax(0, 1fr);
+}
+
+.shell--collapsed .sidebar {
+  padding-inline: 12px;
+}
+
+.shell--collapsed .sidebar .brand {
+  padding-inline: 10px;
+}
+
+.shell--collapsed .sidebar__label {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+.shell--collapsed .sidebar__nav .button {
+  justify-content: center;
+  padding-inline: 0;
+}
+
+.shell--collapsed .sidebar__top {
+  flex-direction: column;
+  gap: 16px;
+}
+
+@media (max-width: 720px) {
+  .shell {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .sidebar {
+    position: static;
+    block-size: auto;
+    gap: 12px;
+    padding: 16px 20px;
+    border-inline-end: 0;
+    border-block-end: 1px solid var(--border);
+  }
+
+  .sidebar__nav {
+    flex-direction: row;
+  }
+
+  .sidebar__nav .button {
+    flex: 1;
+    justify-content: center;
+    padding: 8px 6px;
+  }
+
+  /* No celular a barra já fica no topo: não há o que recolher. */
+  .sidebar .sidebar__toggle {
+    display: none;
+  }
+
+  .shell--collapsed .sidebar__label {
+    position: static;
+    width: auto;
+    height: auto;
+    overflow: visible;
+    clip-path: none;
+  }
 }
 
 .app {
+  inline-size: 100%;
   max-width: 1080px;
   margin: 0 auto;
-  padding: 24px 16px 48px;
+  padding: 32px 20px 64px;
 }
 
 .muted {
@@ -105,13 +219,26 @@ h2 {
   display: flex;
   flex-wrap: wrap;
   gap: 16px;
-  align-items: flex-end;
+  align-items: center;
   justify-content: space-between;
   margin-bottom: 24px;
 }
 
-.topbar h1 {
-  font-size: 1.5rem;
+.brand {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+/* Logo: sol se pondo sobre o degradê quente (public/favicon.svg, também usado na aba). */
+.brand__mark {
+  flex: none;
+  border-radius: 8px;
+}
+
+.brand h1 {
+  font-size: 1.125rem;
+  font-weight: 700;
 }
 
 .topbar__actions {
@@ -123,20 +250,32 @@ h2 {
   display: flex;
   align-items: center;
   gap: 4px;
-  margin-top: 4px;
   color: var(--text-secondary);
+  font-variant-numeric: tabular-nums;
 }
 
 /* Botões */
 .button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
   border: 1px solid transparent;
-  border-radius: 8px;
-  padding: 8px 14px;
+  border-radius: var(--radius-sm);
+  padding: 9px 16px;
   font: inherit;
   font-weight: 600;
   cursor: pointer;
-  background: var(--accent);
-  color: var(--accent-ink);
+  background: var(--primary);
+  color: var(--primary-ink);
+  transition:
+    background-color 0.15s,
+    border-color 0.15s,
+    color 0.15s;
+}
+
+.button:hover:not(:disabled) {
+  background: color-mix(in oklab, var(--primary), var(--text-primary) 12%);
 }
 
 .button:disabled {
@@ -157,10 +296,19 @@ summary:focus-visible {
   border-color: var(--border);
 }
 
+.button--secondary:hover:not(:disabled) {
+  background: var(--surface-2);
+}
+
 .button--ghost {
   background: transparent;
   color: var(--text-secondary);
   padding: 6px 10px;
+}
+
+.button--ghost:hover:not(:disabled) {
+  background: var(--surface-2);
+  color: var(--text-primary);
 }
 
 /* Layout */
@@ -185,14 +333,17 @@ summary:focus-visible {
   background: var(--surface-1);
   border: 1px solid var(--border);
   border-radius: var(--radius);
-  padding: 20px;
+  padding: 22px;
+  box-shadow: var(--shadow);
 }
 
 .card__label {
-  font-size: 0.85rem;
+  font-size: 0.8rem;
   font-weight: 600;
-  color: var(--text-secondary);
-  margin-bottom: 8px;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--text-muted);
+  margin-bottom: 10px;
 }
 
 .card p {
@@ -200,11 +351,14 @@ summary:focus-visible {
 }
 
 /* KPI principal */
+
 .hero__value {
-  font-size: 3rem;
+  font-size: 3.5rem;
   font-weight: 700;
+  letter-spacing: -0.04em;
+  font-variant-numeric: tabular-nums;
   line-height: 1;
-  margin-bottom: 8px !important;
+  margin-bottom: 10px !important;
 }
 
 .hero__context {
@@ -219,7 +373,7 @@ summary:focus-visible {
   border: 0 solid;
   border-radius: 999px;
   overflow: clip;
-  background: var(--border);
+  background: var(--surface-2);
 }
 
 .progress::-webkit-progress-bar {
@@ -227,12 +381,12 @@ summary:focus-visible {
 }
 
 .progress::-webkit-progress-value {
-  background: var(--accent);
+  background: var(--gradient-dusk-glow);
   border-radius: 999px;
 }
 
 .progress::-moz-progress-bar {
-  background: var(--accent);
+  background: var(--gradient-dusk-glow);
   border-radius: 999px;
 }
 
@@ -294,7 +448,7 @@ summary:focus-visible {
 }
 
 .chart__day:hover {
-  background: var(--surface-0);
+  background: var(--surface-2);
 }
 
 .chart__axis {
@@ -312,7 +466,8 @@ summary:focus-visible {
 
 .day {
   display: grid;
-  grid-template-columns: 72px 1fr;
+  /* minmax(0, …): o texto do plano rola dentro do card em vez de vazar. */
+  grid-template-columns: 72px minmax(0, 1fr);
   gap: 12px;
   padding: 12px 0;
   border-top: 1px solid var(--border);
@@ -367,7 +522,7 @@ summary:focus-visible {
 }
 
 .workout__plan {
-  background: var(--surface-0);
+  background: var(--surface-2);
   padding: 12px;
   border-radius: 8px;
   overflow-x: auto;
@@ -375,6 +530,9 @@ summary:focus-visible {
 }
 
 .badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
   font-size: 0.75rem;
   font-weight: 600;
   padding: 2px 8px;
@@ -416,6 +574,7 @@ summary:focus-visible {
   width: 100%;
   border-collapse: collapse;
   font-size: 0.85rem;
+  font-variant-numeric: tabular-nums;
 }
 
 .steps th,
@@ -428,7 +587,14 @@ summary:focus-visible {
 
 .steps th {
   color: var(--text-muted);
+  font-size: 0.72rem;
   font-weight: 600;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+
+.steps tbody tr:hover {
+  background: var(--surface-2);
 }
 
 .steps__rest {
@@ -451,7 +617,8 @@ summary:focus-visible {
   border-radius: var(--radius);
   background: var(--surface-1);
   color: var(--text-primary);
-  padding: 20px;
+  padding: 24px;
+  box-shadow: 0 30px 80px -30px rgb(10 22 51 / 0.6);
 }
 
 /* Rolar dentro do modal ou sobre o fundo não rola a página atrás. */
@@ -460,7 +627,8 @@ summary:focus-visible {
 }
 
 .dialog::backdrop {
-  background: rgb(0 0 0 / 0.4);
+  background: rgb(10 22 51 / 0.55);
+  backdrop-filter: blur(4px);
   overflow: hidden;
   overscroll-behavior: contain;
 }
@@ -489,16 +657,25 @@ summary:focus-visible {
 }
 
 .field input,
-.field textarea {
+.field textarea,
+.day-picker input {
   font: inherit;
   font-weight: 400;
   /* Abaixo de 16px o iOS dá zoom ao focar o campo. */
   font-size: max(1rem, 1em);
-  padding: 8px 10px;
-  border-radius: 8px;
+  padding: 9px 12px;
+  border-radius: var(--radius-sm);
   border: 1px solid var(--border);
   background: var(--surface-0);
   color: var(--text-primary);
+}
+
+.field input:focus-visible,
+.field textarea:focus-visible,
+.day-picker input:focus-visible,
+.link-button:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 1px;
 }
 
 .field textarea {
@@ -516,15 +693,16 @@ summary:focus-visible {
   cursor: pointer;
 }
 
+.dropzone:hover,
 .dropzone--active {
   border-color: var(--accent);
-  background: var(--surface-0);
+  background: var(--surface-2);
 }
 
 .alert {
   margin: 0;
   padding: 10px 12px;
-  border-radius: 8px;
+  border-radius: var(--radius-sm);
 }
 
 .alert--error {
@@ -583,6 +761,7 @@ summary:focus-visible {
   color: var(--text-primary);
   background: var(--surface-1);
   border-color: var(--border);
+  box-shadow: 0 1px 3px rgb(10 22 51 / 0.12);
 }
 
 /* Saúde */
@@ -610,4 +789,84 @@ summary:focus-visible {
   padding: 0;
   display: grid;
   gap: 10px;
+}
+
+.readiness {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.signal {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.signal__metric {
+  flex: none;
+  color: var(--text-muted);
+}
+
+.signal__text {
+  flex: 1;
+}
+
+/* Ícones gerados (src/icons): herdam a cor do texto; não encolhem em linhas flex. */
+.button svg,
+.badge svg,
+.pace svg {
+  flex: none;
+}
+
+.pace {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.empty__icon {
+  color: var(--accent);
+  margin-bottom: 12px;
+}
+
+.dropzone__icon {
+  color: var(--accent);
+}
+
+.alert svg {
+  vertical-align: -2px;
+}
+
+.pace-list {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 16px;
+}
+
+.day-picker {
+  margin-block-end: 16px;
+}
+
+.day-picker input {
+  padding-block: 6px;
+}
+
+/* Data da tabela que abre aquele dia. */
+.link-button {
+  font: inherit;
+  color: var(--accent);
+  background: none;
+  border: 0;
+  padding: 0;
+  border-radius: 4px;
+  cursor: pointer;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+.link-button[aria-current] {
+  color: var(--text-primary);
+  font-weight: 700;
+  text-decoration: none;
 }

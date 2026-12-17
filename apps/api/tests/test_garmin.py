@@ -8,6 +8,7 @@ from fastapi.testclient import TestClient
 
 from app.api.routes import garmin as garmin_route
 from app.core.config import Settings, get_settings
+from app.integrations.garmin import client as garmin_client
 from app.integrations.garmin.client import GarminClient
 from tests.factories import build_fit
 
@@ -60,6 +61,39 @@ def test_cliente_troca_a_chave_por_token_e_usa_bearer() -> None:
     assert search_request.headers["Authorization"] == "Bearer jwt-token"
     assert search_request.url.params["activityType"] == "running"
     assert search_request.url.params["startDate"] == "2026-11-16"
+
+
+def test_reaproveita_o_token_entre_requisicoes() -> None:
+    fake = FakeGarmin([], {})
+
+    for _ in range(2):
+        with fake.client() as client:
+            client.search_running_activities(dt.date(2026, 11, 16), dt.date(2026, 11, 22))
+
+    paths = [r.url.path for r in fake.requests]
+    assert sum(p.endswith("/token") for p in paths) == 1
+
+
+def test_token_recusado_e_trocado_de_novo() -> None:
+    fake = FakeGarmin([], {})
+    garmin_client._tokens[(BASE, "chave")] = ("revogado", float("inf"))
+    original = fake.__call__
+
+    def garmin(request: httpx.Request) -> httpx.Response:
+        if request.headers.get("Authorization") == "Bearer revogado":
+            fake.requests.append(request)
+            return httpx.Response(401)
+        return original(request)
+
+    with GarminClient("chave", BASE, transport=httpx.MockTransport(garmin)) as client:
+        assert client.search_running_activities(dt.date(2026, 11, 16), dt.date(2026, 11, 22)) == []
+
+    assert [r.headers["Authorization"] for r in fake.requests] == [
+        "Bearer revogado",
+        "ApiKey chave",
+        "Bearer jwt-token",
+    ]
+    assert garmin_client._tokens[(BASE, "chave")][0] == "jwt-token"
 
 
 def test_busca_pagina_ate_acabar() -> None:

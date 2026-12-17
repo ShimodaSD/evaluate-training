@@ -7,7 +7,8 @@ from fastapi.testclient import TestClient
 from app.api.routes import garmin as garmin_route
 from app.core.config import Settings, get_settings
 from app.integrations.garmin.client import GarminClient
-from app.services.wellness import build_report
+from app.models.wellness import WellnessRecord
+from app.services.wellness import FIELDS, build_report, load_report, parse_garmin
 
 TODAY = dt.date(2026, 12, 16)
 
@@ -50,16 +51,24 @@ def _payloads(*, rhr_today: int, hrv_status: str, sleep_s: int, battery: int, st
         },
     ]
     vo2 = [
-        {"generic": {"vo2MaxPreciseValue": 54.0}},
+        {"generic": {"calendarDate": _day(5), "vo2MaxPreciseValue": 54.0}},
         {"generic": None, "cycling": {"vo2MaxPreciseValue": 50}},
-        {"generic": {"vo2MaxPreciseValue": 55.5}},
+        {"generic": {"calendarDate": _day(0), "vo2MaxPreciseValue": 55.5}},
     ]
     return {"summaries": summaries, "hrv": hrv, "sleep": sleep, "vo2max": vo2}
 
 
+def _report(**payloads) -> object:
+    empty = dict.fromkeys(FIELDS)
+    records = [
+        WellnessRecord(date=d, fetched_on=TODAY, **{**empty, **fields})
+        for d, fields in parse_garmin(**payloads).items()
+    ]
+    return build_report(TODAY, records)
+
+
 def test_dia_bom_libera_treino_forte() -> None:
-    report = build_report(
-        TODAY,
+    report = _report(
         **_payloads(rhr_today=50, hrv_status="BALANCED", sleep_s=8 * 3600, battery=95, stress=25),
     )
 
@@ -78,8 +87,7 @@ def test_dia_bom_libera_treino_forte() -> None:
 
 
 def test_sinais_ruins_pedem_recuperacao() -> None:
-    report = build_report(
-        TODAY,
+    report = _report(
         **_payloads(rhr_today=57, hrv_status="LOW", sleep_s=5 * 3600, battery=40, stress=60),
     )
 
@@ -91,8 +99,7 @@ def test_sinais_ruins_pedem_recuperacao() -> None:
 
 
 def test_um_sinal_ruim_pede_treino_leve() -> None:
-    report = build_report(
-        TODAY,
+    report = _report(
         **_payloads(rhr_today=51, hrv_status="BALANCED", sleep_s=8 * 3600, battery=95, stress=55),
     )
 
@@ -100,16 +107,35 @@ def test_um_sinal_ruim_pede_treino_leve() -> None:
 
 
 def test_sem_dados_nao_inventa_prontidao() -> None:
-    report = build_report(TODAY, summaries=None, hrv=None, sleep=None, vo2max=None)
+    report = _report(summaries=None, hrv=None, sleep=None, vo2max=None)
 
     assert report.readiness is None
     assert report.signals == []
+
+
+def test_poucos_sinais_nao_dao_veredito() -> None:
+    # Manhã antes de sincronizar o relógio: hoje ainda não tem sono, VFC nem FC.
+    payloads = _payloads(
+        rhr_today=50, hrv_status="BALANCED", sleep_s=8 * 3600, battery=95, stress=25
+    )
+    payloads["summaries"]["data"] = payloads["summaries"]["data"][:-1]
+    report = _report(summaries=payloads["summaries"], hrv=None, sleep=None, vo2max=None)
+
+    assert [s.key for s in report.signals] == ["stress"]
+    assert report.readiness is None
 
 
 def test_rota_sem_chave(client: TestClient) -> None:
     response = client.get("/api/garmin/wellness")
 
     assert response.status_code == 400
+
+
+def test_rota_recusa_dia_futuro(client: TestClient) -> None:
+    response = client.get("/api/garmin/wellness", params={"day": "2999-01-01"})
+
+    assert response.status_code == 400
+    assert "dia passado" in response.json()["detail"]
 
 
 def test_rota_busca_os_dados_da_garmin(client: TestClient, monkeypatch: pytest.MonkeyPatch) -> None:
@@ -143,9 +169,78 @@ def test_rota_busca_os_dados_da_garmin(client: TestClient, monkeypatch: pytest.M
         lambda key, url: GarminClient(key, url, transport=httpx.MockTransport(garmin)),
     )
 
-    response = client.get("/api/garmin/wellness")
+    response = client.get("/api/garmin/wellness", params={"day": TODAY.isoformat()})
 
     assert response.status_code == 200, response.text
     body = response.json()
+    assert body["date"] == TODAY.isoformat()
+    assert body["readiness"] == "ready"
     assert body["vo2max"] is None
-    assert len(seen) == 5  # token + 4 consultas
+    assert seen[0].endswith("/token")
+    assert len(seen) in (5, 9)  # token + 4 consultas por bloco de até 28 dias
+
+    seen.clear()
+    assert client.get("/api/garmin/wellness", params={"day": TODAY.isoformat()}).status_code == 200
+    assert len(seen) == 4  # já tem token e o banco: só a semana atual
+
+
+class FakeGarmin:
+    """Cliente falso: devolve os mesmos dados para qualquer período e anota os pedidos de VFC."""
+
+    def __init__(self) -> None:
+        self.payloads = _payloads(
+            rhr_today=50, hrv_status="BALANCED", sleep_s=8 * 3600, battery=95, stress=25
+        )
+        self.periods: list[str] = []
+
+    def __enter__(self) -> "FakeGarmin":
+        return self
+
+    def __exit__(self, *exc: object) -> None:
+        pass
+
+    def get_json(self, path: str, params: dict | None = None) -> object:
+        if path.startswith("/hrv-service"):
+            self.periods.append(path.removeprefix("/hrv-service/hrv/daily/"))
+            return self.payloads["hrv"]
+        if "dailysummaries" in path:
+            return self.payloads["summaries"]
+        if path.startswith("/sleep-service"):
+            return self.payloads["sleep"]
+        return self.payloads["vo2max"]
+
+
+def _sem_garmin() -> FakeGarmin:
+    raise AssertionError("não devia consultar a Garmin")
+
+
+def test_salva_no_banco_e_depois_so_atualiza_a_semana_atual(db) -> None:
+    garmin = FakeGarmin()
+
+    first = load_report(db, TODAY, TODAY, lambda: garmin)
+    assert first.readiness == "ready"
+    # Mês até hoje na tabela; a leitura cobre também os 28 dias da linha de base.
+    assert [d.date for d in first.days] == [dt.date(2026, 12, d) for d in range(1, 17)]
+    assert garmin.periods == ["2026-11-19/2026-12-16"]
+    assert db.query(WellnessRecord).count() == 28
+
+    # Mesmo dia de novo: só a semana atual (segunda, 14/12, até hoje).
+    load_report(db, TODAY, TODAY, lambda: garmin)
+    assert garmin.periods[-1] == "2026-12-14/2026-12-16"
+
+    # Semana seguinte: o 16/12 foi lido no próprio dia (incompleto) e é lido de novo.
+    load_report(db, dt.date(2026, 12, 22), dt.date(2026, 12, 22), lambda: garmin)
+    assert garmin.periods[-1] == "2026-12-16/2026-12-22"
+
+
+def test_mes_antigo_busca_uma_vez_e_depois_le_so_do_banco(db) -> None:
+    garmin = FakeGarmin()
+    day = dt.date(2026, 10, 10)
+
+    load_report(db, day, TODAY, lambda: garmin)
+    # 13/09 (linha de base) a 31/10, em blocos de até 28 dias.
+    assert garmin.periods == ["2026-09-13/2026-10-10", "2026-10-11/2026-10-31"]
+
+    report = load_report(db, day, TODAY, _sem_garmin)
+    assert report.date == day
+    assert len(report.days) == 31

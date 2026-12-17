@@ -36,6 +36,7 @@ services:
       - "5173:5173"
     volumes:
       - ./apps/web/src:/app/src
+      - ./apps/web/public:/app/public
     depends_on:
       - api
 

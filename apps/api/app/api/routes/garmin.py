@@ -9,7 +9,7 @@ from app.integrations.garmin.client import GarminClient, GarminError
 from app.schemas.activity import UploadResult
 from app.schemas.wellness import WellnessReport
 from app.services.garmin_sync import sync_garmin
-from app.services.wellness import fetch_wellness
+from app.services.wellness import load_report
 
 router = APIRouter(prefix="/garmin", tags=["garmin"])
 
@@ -42,11 +42,13 @@ def sync(
 
 
 @router.get("/wellness", response_model=WellnessReport)
-def wellness(settings: AppSettings) -> WellnessReport:
-    """Saúde e prontidão de hoje (VFC, FC de repouso, sono, Body Battery, estresse)."""
+def wellness(db: DbSession, settings: AppSettings, day: dt.date | None = None) -> WellnessReport:
+    """Saúde e prontidão do dia (padrão: hoje): VFC, FC de repouso, sono, Body Battery, estresse."""
     today = dt.datetime.now(ZoneInfo(settings.timezone)).date()
+    day = day or today
+    if day > today:
+        raise HTTPException(status.HTTP_400_BAD_REQUEST, "Escolha hoje ou um dia passado")
     try:
-        with _client(settings) as client:
-            return fetch_wellness(client, today)
+        return load_report(db, day, today, lambda: _client(settings))
     except GarminError as exc:
         raise HTTPException(status.HTTP_502_BAD_GATEWAY, str(exc)) from exc

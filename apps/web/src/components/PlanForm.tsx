@@ -2,6 +2,7 @@ import { useState, type FormEvent } from 'react'
 import { createPlannedWorkout } from '../api/client'
 import type { PlannedWorkout } from '../api/types'
 import { addDays, formatClock, formatKm, formatWeekday } from '../lib/format'
+import { CheckCircleIcon } from '../icons/src/icons/check-circle'
 
 interface Props {
   defaultDate: string
@@ -67,7 +68,8 @@ export function PlanForm({ defaultDate, onSaved }: Props) {
       ) : null}
       {saved ? (
         <p className="alert alert--success" role="status">
-          ✓ {formatWeekday(saved.scheduled_date)} salvo: {formatKm(saved.total_distance_m)}
+          <CheckCircleIcon size={14} /> {formatWeekday(saved.scheduled_date)} salvo:{' '}
+          {formatKm(saved.total_distance_m)}
           {estimate ? `, cerca de ${formatClock(estimate[0])} a ${formatClock(estimate[1])}` : ''}.
           Cole o próximo treino ou feche.
         </p>
