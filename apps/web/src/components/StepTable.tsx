@@ -1,15 +1,9 @@
-import type { PaceStatus, StepComparison } from '../api/types'
-import { formatClock, formatKm, formatPace, formatPaceRange } from '../lib/format'
-
-const PACE_LABEL: Record<PaceStatus, string> = {
-  in_range: '✓ no alvo',
-  fast: '↑ rápido',
-  slow: '↓ lento',
-}
+import type { StepComparison } from '../api/types'
+import { PACE_LABEL, formatClock, formatKm, formatPace, formatPaceRange } from '../lib/format'
 
 export function StepTable({ steps }: { steps: StepComparison[] }) {
   return (
-    <div className="table-wrap">
+    <div className="table-wrap" tabIndex={0} role="region" aria-label="Passos do treino">
       <table className="steps">
         <thead>
           <tr>

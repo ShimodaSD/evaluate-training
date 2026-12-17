@@ -17,10 +17,13 @@ com o realizado (arquivos FIT/GPX/TCX e API Garmin). Monorepo com `apps/api`
 - Testes são obrigatórios: `make test` (pytest + Vitest) e `make lint` passando antes de abrir PR.
 - Backend: rotas finas em `app/api/routes`, regras em `app/services`, schemas Pydantic em
   `app/schemas`, modelos em `app/models`. Mudou um modelo, gere a migração do Alembic.
-- Frontend:
-  - [react-best-practices](https://github.com/vercel-labs/agent-skills/tree/main/skills/react-best-practices)
-    (Vercel): dados com SWR (deduplicação e cache), estado derivado calculado no render em vez de
-    `useEffect`, ações do usuário nos handlers, `? :` em vez de `&&` com valores que podem ser 0,
+- Frontend: skills do projeto em `.claude/skills/` (leia o `SKILL.md` antes de mexer no `apps/web`):
+  - `modern-web-guidance` (Google Chrome, Apache-2.0): antes de HTML/CSS/JS de UI, busque o guia
+    com `npx -y modern-web-guidance@latest search "<consulta>"` e siga o que ele recomendar.
+  - `vercel-react-best-practices`
+    ([Vercel](https://github.com/vercel-labs/agent-skills/tree/main/skills/react-best-practices),
+    MIT; regras em `rules/`; as de Next.js/RSC não se aplicam a este app Vite): dados com SWR
+    (deduplicação e cache), estado derivado calculado no render em vez de `useEffect`, ações do usuário nos handlers, `? :` em vez de `&&` com valores que podem ser 0,
     imports diretos (sem barrel files).
   - [revenue-centric-design](https://github.com/heliocosta-dev/revenue-centric-design): o painel
     é uma superfície de retenção. KPI principal no topo à esquerda com contexto

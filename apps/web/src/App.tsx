@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { useSWRConfig } from 'swr'
-import { deletePlannedWorkout } from './api/client'
+import { deletePlannedWorkout, statsKey } from './api/client'
 import { ActivityUpload } from './components/ActivityUpload'
 import { AdherenceHero } from './components/AdherenceHero'
 import { CoachCard } from './components/CoachCard'
@@ -10,19 +10,23 @@ import { DistanceChart } from './components/DistanceChart'
 import { EmptyWeek } from './components/EmptyWeek'
 import { NextAction } from './components/NextAction'
 import { PlanForm } from './components/PlanForm'
+import { StatsPage } from './components/StatsPage'
 import { useWeek } from './hooks/useWeek'
 import { addDays, formatShortDate, toIsoDate } from './lib/format'
 
 type Panel = 'plan' | 'upload' | null
+type View = 'week' | 'stats'
 
 function App() {
   const [today] = useState(() => toIsoDate(new Date()))
   const [day, setDay] = useState(today)
   const [panel, setPanel] = useState<Panel>(null)
+  const [view, setView] = useState<View>('week')
   const { data: week, error, isLoading } = useWeek(day)
   const { mutate } = useSWRConfig()
 
-  const refreshWeeks = () => mutate((key) => typeof key === 'string' && key.startsWith('/weeks/'))
+  const refreshWeeks = () =>
+    mutate((key) => typeof key === 'string' && (key.startsWith('/weeks/') || key === statsKey))
 
   async function handleDelete(id: number) {
     await deletePlannedWorkout(id)
@@ -37,7 +41,25 @@ function App() {
       <header className="topbar">
         <div>
           <h1>Treinos de corrida</h1>
-          {week ? (
+          <nav className="week-nav" aria-label="Visão">
+            <button
+              type="button"
+              className="button button--ghost"
+              aria-pressed={view === 'week'}
+              onClick={() => setView('week')}
+            >
+              Semana
+            </button>
+            <button
+              type="button"
+              className="button button--ghost"
+              aria-pressed={view === 'stats'}
+              onClick={() => setView('stats')}
+            >
+              Estatísticas
+            </button>
+          </nav>
+          {view === 'week' && week ? (
             <nav className="week-nav" aria-label="Semana">
               <button
                 type="button"
@@ -85,7 +107,9 @@ function App() {
       </header>
 
       <main>
-        {error ? (
+        {view === 'stats' ? (
+          <StatsPage onAddPlan={() => setPanel('plan')} />
+        ) : error ? (
           <p className="alert alert--error" role="alert">
             Não foi possível carregar a semana: {error.message}
           </p>

@@ -53,9 +53,8 @@ def _match_day(
     return results, remaining
 
 
-def build_week_summary(db: Session, day: dt.date, today: dt.date | None = None) -> WeekSummary:
-    today = today or dt.date.today()
-    start, end = week_bounds(day)
+def build_days(db: Session, start: dt.date, end: dt.date, today: dt.date) -> list[DaySummary]:
+    """Planejado x realizado de cada dia entre start e end (inclusive)."""
     planned_by_day: dict[dt.date, list[PlannedWorkout]] = defaultdict(list)
     for workout in list_planned_workouts(db, start, end):
         planned_by_day[workout.scheduled_date].append(workout)
@@ -64,18 +63,21 @@ def build_week_summary(db: Session, day: dt.date, today: dt.date | None = None) 
         activities_by_day[activity.activity_date].append(activity)
 
     days: list[DaySummary] = []
-    for offset in range(7):
+    for offset in range((end - start).days + 1):
         date = start + dt.timedelta(days=offset)
         workouts, extras = _match_day(planned_by_day[date], activities_by_day[date], today)
         days.append(DaySummary(date=date, workouts=workouts, extra_activities=extras))
+    return days
 
+
+def summarize_week(days: list[DaySummary]) -> WeekSummary:
     all_workouts = [w for d in days for w in d.workouts]
     evaluated = [w.comparison.adherence_pct for w in all_workouts if w.comparison] + [
         0.0 for w in all_workouts if w.status == "missed"
     ]
     return WeekSummary(
-        week_start=start,
-        week_end=end,
+        week_start=days[0].date,
+        week_end=days[-1].date,
         planned_distance_m=sum(w.planned.total_distance_m for w in all_workouts),
         actual_distance_m=sum(a.distance_m for d in days for a in d.extra_activities)
         + sum(w.activity.distance_m for w in all_workouts if w.activity),
@@ -84,3 +86,8 @@ def build_week_summary(db: Session, day: dt.date, today: dt.date | None = None) 
         adherence_pct=round(sum(evaluated) / len(evaluated), 1) if evaluated else None,
         days=days,
     )
+
+
+def build_week_summary(db: Session, day: dt.date, today: dt.date | None = None) -> WeekSummary:
+    start, end = week_bounds(day)
+    return summarize_week(build_days(db, start, end, today or dt.date.today()))

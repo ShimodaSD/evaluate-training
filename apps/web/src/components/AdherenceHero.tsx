@@ -18,16 +18,12 @@ export function AdherenceHero({ week }: { week: WeekSummary }) {
         {week.completed_workouts} de {week.planned_workouts} treinos feitos ·{' '}
         {formatKm(week.actual_distance_m)} de {formatKm(week.planned_distance_m)}
       </p>
-      <div
+      <progress
         className="progress"
-        role="progressbar"
         aria-label="Volume realizado"
-        aria-valuemin={0}
-        aria-valuemax={100}
-        aria-valuenow={Math.round(progress)}
-      >
-        <div className="progress__bar" style={{ width: `${progress}%` }} />
-      </div>
+        max={100}
+        value={Math.round(progress)}
+      />
     </section>
   )
 }
