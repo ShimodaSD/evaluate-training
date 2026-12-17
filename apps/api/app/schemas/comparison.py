@@ -68,3 +68,24 @@ class WeekSummary(BaseModel):
 
 class WeekAnalysis(BaseModel):
     analysis: str
+
+
+class PaceCounts(BaseModel):
+    in_range: int = 0
+    fast: int = 0
+    slow: int = 0
+
+
+class TrainingStats(BaseModel):
+    """Histórico completo: quanto do plano foi feito e com que precisão."""
+
+    planned_workouts: int
+    done: int
+    partial: int
+    missed: int
+    planned_distance_m: float
+    matched_distance_m: float
+    adherence_pct: float | None
+    distance_error_pct: float | None
+    pace: PaceCounts
+    weeks: list[WeekSummary]

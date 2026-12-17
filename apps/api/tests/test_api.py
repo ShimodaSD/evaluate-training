@@ -132,3 +132,30 @@ def test_resumo_semanal_planejado_x_realizado(client: TestClient, week_text: str
     assert len(days["2026-11-18"]["extra_activities"]) == 1
     # Quinta e sábado ficam "missed" ou "planned" conforme a data atual.
     assert days["2026-11-19"]["workouts"][0]["status"] in {"missed", "planned"}
+
+
+def test_estatisticas_do_historico(client: TestClient) -> None:
+    assert client.get("/api/stats").json()["weeks"] == []
+
+    for day in ("2026-11-10", "2026-11-17", "2026-11-19"):
+        client.post(
+            "/api/planned-workouts", json={"scheduled_date": day, "text": _continuous_text()}
+        )
+    # 10/11: 8 km no alvo; 17/11: 6 km rápido demais; 19/11: não feito.
+    no_alvo = build_fit(dt.datetime(2026, 11, 10, 9, 0, tzinfo=dt.UTC), [(8000, 8 * 325, 150)])
+    rapido = build_fit(dt.datetime(2026, 11, 17, 9, 0, tzinfo=dt.UTC), [(6000, 6 * 290, 160)])
+    client.post(
+        "/api/activities/upload",
+        files=[("files", ("a.fit", no_alvo)), ("files", ("b.fit", rapido))],
+    )
+
+    stats = client.get("/api/stats").json()
+
+    assert stats["planned_workouts"] == 3
+    assert (stats["done"], stats["partial"], stats["missed"]) == (1, 1, 1)
+    assert stats["planned_distance_m"] == 24000
+    assert stats["matched_distance_m"] == 14000
+    assert stats["distance_error_pct"] == 12.5  # média de |8/8 - 1| e |6/8 - 1|
+    assert stats["pace"] == {"in_range": 1, "fast": 1, "slow": 0}
+    assert stats["adherence_pct"] == 45.8  # (100 + 37.5 + 0) / 3
+    assert stats["weeks"][-1]["week_start"] == "2026-11-09"

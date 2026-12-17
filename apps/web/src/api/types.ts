@@ -105,3 +105,16 @@ export interface UploadResult {
   skipped: string[]
   errors: Record<string, string>
 }
+
+export interface TrainingStats {
+  planned_workouts: number
+  done: number
+  partial: number
+  missed: number
+  planned_distance_m: number
+  matched_distance_m: number
+  adherence_pct: number | null
+  distance_error_pct: number | null
+  pace: Record<PaceStatus, number>
+  weeks: WeekSummary[]
+}

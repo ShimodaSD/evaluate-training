@@ -1,4 +1,11 @@
 /** Formatação de distâncias, paces e datas para exibição em pt-BR. */
+import type { PaceStatus } from '../api/types'
+
+export const PACE_LABEL: Record<PaceStatus, string> = {
+  in_range: '✓ no alvo',
+  fast: '↑ rápido',
+  slow: '↓ lento',
+}
 
 export function formatKm(meters: number): string {
   const km = meters / 1000

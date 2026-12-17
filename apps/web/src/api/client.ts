@@ -24,6 +24,8 @@ export const fetcher = <T>(path: string) => request<T>(path)
 
 export const weekKey = (day: string) => `/weeks/${day}`
 
+export const statsKey = '/stats'
+
 export const previewPlan = (text: string) =>
   request<PlannedWorkoutStructure[]>('/planned-workouts/preview', json({ text }))
 

@@ -48,6 +48,35 @@ describe('App', () => {
     expect(fetchMock).toHaveBeenCalledWith('/api/weeks/2026-11-09', undefined)
   })
 
+  it('mostra estatísticas e precisão do histórico', async () => {
+    const week = weekWithWorkouts()
+    mockFetch({
+      '/api/weeks/': () => jsonResponse(week),
+      '/api/stats': () =>
+        jsonResponse({
+          planned_workouts: 2,
+          done: 1,
+          partial: 0,
+          missed: 1,
+          planned_distance_m: 16000,
+          matched_distance_m: 8000,
+          adherence_pct: 50,
+          distance_error_pct: 0,
+          pace: { in_range: 1, fast: 0, slow: 0 },
+          weeks: [week],
+        }),
+    })
+    const user = userEvent.setup()
+
+    renderWithSWR(<App />)
+    await user.click(await screen.findByRole('button', { name: 'Estatísticas' }))
+
+    expect(await screen.findByText('Aderência geral')).toBeInTheDocument()
+    expect(screen.getByText(/deixou de fazer 1 de 2 treinos/)).toBeInTheDocument()
+    expect(screen.getByText('✓ no alvo: 1 (100%)')).toBeInTheDocument()
+    expect(screen.getByRole('cell', { name: 'Intervalado' })).toBeInTheDocument()
+  })
+
   it('mostra erro quando a API falha', async () => {
     mockFetch({ '/api/weeks/': () => jsonResponse({ detail: 'fora do ar' }, 500) })
 
