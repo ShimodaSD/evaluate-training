@@ -77,6 +77,48 @@ describe('App', () => {
     expect(screen.getByRole('cell', { name: 'Intervalado' })).toBeInTheDocument()
   })
 
+  it('mostra a prontidão de hoje com os dados da Garmin', async () => {
+    mockFetch({
+      '/api/weeks/': () => jsonResponse(weekWithWorkouts()),
+      '/api/garmin/wellness': () =>
+        jsonResponse({
+          date: '2026-11-20',
+          readiness: 'easy',
+          signals: [
+            { key: 'hrv', level: 'good', message: 'VFC equilibrada: 70 ms.' },
+            { key: 'sleep', level: 'critical', message: 'Sono: 5h00 de 8h00 necessárias.' },
+          ],
+          resting_hr_baseline: 50,
+          hrv_range: [55, 80],
+          vo2max: 55,
+          vo2max_change: 0.4,
+          days: [
+            {
+              date: '2026-11-20',
+              resting_hr: 51,
+              hrv_last_night: 70,
+              hrv_status: 'BALANCED',
+              sleep_s: 18000,
+              sleep_score: 60,
+              sleep_need_s: 28800,
+              body_battery_max: 70,
+              stress_avg: 30,
+              steps: 4000,
+            },
+          ],
+        }),
+    })
+    const user = userEvent.setup()
+
+    renderWithSWR(<App />)
+    await user.click(await screen.findByRole('button', { name: 'Saúde' }))
+
+    expect(await screen.findByText('Hoje, só treino leve')).toBeInTheDocument()
+    expect(screen.getByText(/1 de 2 sinais bons/)).toBeInTheDocument()
+    expect(screen.getByText('Alerta')).toBeInTheDocument()
+    expect(screen.getByRole('cell', { name: '5h00' })).toBeInTheDocument()
+  })
+
   it('mostra erro quando a API falha', async () => {
     mockFetch({ '/api/weeks/': () => jsonResponse({ detail: 'fora do ar' }, 500) })
 

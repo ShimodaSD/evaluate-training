@@ -118,3 +118,30 @@ export interface TrainingStats {
   pace: Record<PaceStatus, number>
   weeks: WeekSummary[]
 }
+
+export type SignalLevel = 'good' | 'warning' | 'critical'
+export type Readiness = 'ready' | 'easy' | 'recover'
+
+export interface WellnessDay {
+  date: string
+  resting_hr: number | null
+  hrv_last_night: number | null
+  hrv_status: string | null
+  sleep_s: number | null
+  sleep_score: number | null
+  sleep_need_s: number | null
+  body_battery_max: number | null
+  stress_avg: number | null
+  steps: number | null
+}
+
+export interface WellnessReport {
+  date: string
+  readiness: Readiness | null
+  signals: { key: string; level: SignalLevel; message: string }[]
+  resting_hr_baseline: number | null
+  hrv_range: [number, number] | null
+  vo2max: number | null
+  vo2max_change: number | null
+  days: WellnessDay[]
+}

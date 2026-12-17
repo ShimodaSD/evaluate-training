@@ -85,6 +85,8 @@ cd apps/api && uv run alembic revision --autogenerate -m "descricao"
 | `GET` | `/api/activities?start=&end=` | Lista atividades realizadas |
 | `DELETE` | `/api/activities/{id}` | Remove uma atividade |
 | `GET` | `/api/weeks/{data}` | Planejado x realizado da semana (seg a dom) que contém a data |
+| `GET` | `/api/stats` | Aderência e precisão (distância e pace) de todo o histórico |
+| `GET` | `/api/garmin/wellness` | Prontidão de hoje pela Garmin: VFC, FC de repouso, sono, Body Battery e estresse |
 
 ### Formato do treino planejado
 

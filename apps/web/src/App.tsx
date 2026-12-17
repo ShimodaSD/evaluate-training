@@ -8,6 +8,7 @@ import { DayList } from './components/DayList'
 import { Dialog } from './components/Dialog'
 import { DistanceChart } from './components/DistanceChart'
 import { EmptyWeek } from './components/EmptyWeek'
+import { HealthPage } from './components/HealthPage'
 import { NextAction } from './components/NextAction'
 import { PlanForm } from './components/PlanForm'
 import { StatsPage } from './components/StatsPage'
@@ -15,7 +16,7 @@ import { useWeek } from './hooks/useWeek'
 import { addDays, formatShortDate, toIsoDate } from './lib/format'
 
 type Panel = 'plan' | 'upload' | null
-type View = 'week' | 'stats'
+type View = 'week' | 'stats' | 'health'
 
 function App() {
   const [today] = useState(() => toIsoDate(new Date()))
@@ -57,6 +58,14 @@ function App() {
               onClick={() => setView('stats')}
             >
               Estatísticas
+            </button>
+            <button
+              type="button"
+              className="button button--ghost"
+              aria-pressed={view === 'health'}
+              onClick={() => setView('health')}
+            >
+              Saúde
             </button>
           </nav>
           {view === 'week' && week ? (
@@ -109,6 +118,8 @@ function App() {
       <main>
         {view === 'stats' ? (
           <StatsPage onAddPlan={() => setPanel('plan')} />
+        ) : view === 'health' ? (
+          <HealthPage />
         ) : error ? (
           <p className="alert alert--error" role="alert">
             Não foi possível carregar a semana: {error.message}

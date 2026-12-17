@@ -584,3 +584,30 @@ summary:focus-visible {
   background: var(--surface-1);
   border-color: var(--border);
 }
+
+/* Saúde */
+.readiness {
+  font-size: 1.75rem;
+  font-weight: 700;
+  line-height: 1.2;
+}
+
+.readiness--ready {
+  color: var(--good);
+}
+
+.readiness--easy {
+  color: var(--warning);
+}
+
+.readiness--recover {
+  color: var(--critical);
+}
+
+.signals {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 10px;
+}

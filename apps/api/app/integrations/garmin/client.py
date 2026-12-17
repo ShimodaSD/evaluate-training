@@ -10,6 +10,7 @@ from __future__ import annotations
 import datetime as dt
 import io
 import zipfile
+from typing import Any
 
 import httpx
 
@@ -70,6 +71,11 @@ class GarminClient:
                 return archive.read(name)
         except (zipfile.BadZipFile, StopIteration) as exc:
             raise GarminError(f"arquivo da atividade {activity_id} sem FIT") from exc
+
+    def get_json(self, path: str, params: dict[str, str] | None = None) -> Any:
+        """GET genérico; corpo vazio vira None (a Garmin responde assim sem dados)."""
+        response = self._request("GET", path, params=params, headers={"Accept": "application/json"})
+        return response.json() if response.content else None
 
     def _request(self, method: str, path: str, **kwargs) -> httpx.Response:
         try:
