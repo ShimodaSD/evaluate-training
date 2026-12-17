@@ -1,5 +1,6 @@
 import type { StepComparison } from '../api/types'
-import { PACE_LABEL, formatClock, formatKm, formatPace, formatPaceRange } from '../lib/format'
+import { formatClock, formatKm, formatPace, formatPaceRange } from '../lib/format'
+import { PaceLabel } from './PaceLabel'
 
 export function StepTable({ steps }: { steps: StepComparison[] }) {
   return (
@@ -35,10 +36,10 @@ export function StepTable({ steps }: { steps: StepComparison[] }) {
               <td>
                 {formatPace(step.actual_pace_s_per_km)}
                 {step.pace_status ? (
-                  <span className={`pace pace--${step.pace_status}`}>
+                  <>
                     {' '}
-                    {PACE_LABEL[step.pace_status]}
-                  </span>
+                    <PaceLabel status={step.pace_status} />
+                  </>
                 ) : null}
               </td>
             </tr>

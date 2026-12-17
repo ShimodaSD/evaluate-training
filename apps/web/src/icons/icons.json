@@ -1,0 +1,566 @@
+{
+  "package": {
+    "name": "@evaluate-training/icons",
+    "version": "0.1.0"
+  },
+  "framework": "react",
+  "style": "./icon-style.json",
+  "icons": [
+    {
+      "name": "calendar",
+      "label": "Semana",
+      "group": "navigation",
+      "tags": [
+        "week",
+        "semana",
+        "agenda"
+      ],
+      "shapes": [
+        {
+          "type": "rect",
+          "x": 4,
+          "y": 5,
+          "width": 16,
+          "height": 15,
+          "rx": 2.5
+        },
+        {
+          "type": "path",
+          "d": "M4 9.5h16"
+        },
+        {
+          "type": "path",
+          "d": "M8.5 3v3.5"
+        },
+        {
+          "type": "path",
+          "d": "M15.5 3v3.5"
+        },
+        {
+          "type": "circle",
+          "cx": 8.5,
+          "cy": 14.5,
+          "r": 1.05,
+          "paint": "fill"
+        },
+        {
+          "type": "circle",
+          "cx": 12,
+          "cy": 14.5,
+          "r": 1.05,
+          "paint": "fill"
+        },
+        {
+          "type": "circle",
+          "cx": 15.5,
+          "cy": 14.5,
+          "r": 1.05,
+          "paint": "fill"
+        }
+      ]
+    },
+    {
+      "name": "check-circle",
+      "label": "Cumprido",
+      "group": "status",
+      "tags": [
+        "done",
+        "good",
+        "ready",
+        "ok"
+      ],
+      "shapes": [
+        {
+          "type": "circle",
+          "cx": 12,
+          "cy": 12,
+          "r": 9
+        },
+        {
+          "type": "path",
+          "d": "M8 12.4l2.7 2.7L16 9.8"
+        }
+      ]
+    },
+    {
+      "name": "x-circle",
+      "label": "Não feito",
+      "group": "status",
+      "tags": [
+        "missed",
+        "alert",
+        "recover",
+        "error"
+      ],
+      "shapes": [
+        {
+          "type": "circle",
+          "cx": 12,
+          "cy": 12,
+          "r": 9
+        },
+        {
+          "type": "path",
+          "d": "M9.2 9.2l5.6 5.6"
+        },
+        {
+          "type": "path",
+          "d": "M14.8 9.2l-5.6 5.6"
+        }
+      ]
+    },
+    {
+      "name": "half-circle",
+      "label": "Parcial",
+      "group": "status",
+      "tags": [
+        "partial",
+        "warning",
+        "easy"
+      ],
+      "shapes": [
+        {
+          "type": "circle",
+          "cx": 12,
+          "cy": 12,
+          "r": 9
+        },
+        {
+          "type": "path",
+          "d": "M12 5.5a6.5 6.5 0 0 1 0 13z",
+          "paint": "fill"
+        }
+      ]
+    },
+    {
+      "name": "heart-pulse",
+      "label": "Saúde",
+      "group": "navigation",
+      "tags": [
+        "health",
+        "saude",
+        "wellness"
+      ],
+      "shapes": [
+        {
+          "type": "path",
+          "d": "M12 20.4s-8.4-4.9-8.4-11.1A4.7 4.7 0 0 1 12 6.5a4.7 4.7 0 0 1 8.4 2.8c0 6.2-8.4 11.1-8.4 11.1z"
+        },
+        {
+          "type": "path",
+          "d": "M6.8 12.6h2.5l1.5-2.6 2.3 4.6 1.5-2h2.6"
+        }
+      ]
+    },
+    {
+      "name": "moon",
+      "label": "Sono",
+      "group": "health",
+      "tags": [
+        "sleep",
+        "sono",
+        "night"
+      ],
+      "shapes": [
+        {
+          "type": "path",
+          "d": "M20.2 14.8A8.8 8.8 0 1 1 9.2 3.8a7 7 0 0 0 11 11z"
+        }
+      ]
+    },
+    {
+      "name": "upload",
+      "label": "Enviar atividade",
+      "group": "actions",
+      "tags": [
+        "upload",
+        "file",
+        "fit"
+      ],
+      "shapes": [
+        {
+          "type": "path",
+          "d": "M4.5 15v2.5A2.5 2.5 0 0 0 7 20h10a2.5 2.5 0 0 0 2.5-2.5V15"
+        },
+        {
+          "type": "path",
+          "d": "M12 15.5V4.5"
+        },
+        {
+          "type": "path",
+          "d": "M7.5 9L12 4.5 16.5 9"
+        }
+      ]
+    },
+    {
+      "name": "battery",
+      "label": "Body Battery",
+      "group": "health",
+      "tags": [
+        "energy",
+        "body battery",
+        "recovery"
+      ],
+      "shapes": [
+        {
+          "type": "rect",
+          "x": 3,
+          "y": 7.5,
+          "width": 16,
+          "height": 9,
+          "rx": 2.5
+        },
+        {
+          "type": "path",
+          "d": "M21 10.5v3"
+        },
+        {
+          "type": "rect",
+          "x": 5.5,
+          "y": 10,
+          "width": 7,
+          "height": 4,
+          "rx": 1,
+          "paint": "fill"
+        }
+      ]
+    },
+    {
+      "name": "chart-bars",
+      "label": "Estatísticas",
+      "group": "navigation",
+      "tags": [
+        "stats",
+        "estatisticas",
+        "chart"
+      ],
+      "shapes": [
+        {
+          "type": "path",
+          "d": "M4 20.5h16"
+        },
+        {
+          "type": "path",
+          "d": "M6.5 17v-4.5"
+        },
+        {
+          "type": "path",
+          "d": "M12 17V7"
+        },
+        {
+          "type": "path",
+          "d": "M17.5 17v-7"
+        }
+      ]
+    },
+    {
+      "name": "circle-dashed",
+      "label": "Planejado",
+      "group": "status",
+      "tags": [
+        "planned",
+        "upcoming",
+        "pending"
+      ],
+      "shapes": [
+        {
+          "type": "path",
+          "d": "M13.17 3.08A9 9 0 0 1 17.48 4.86M19.14 6.52A9 9 0 0 1 20.92 10.83M20.92 13.17A9 9 0 0 1 19.14 17.48M17.48 19.14A9 9 0 0 1 13.17 20.92M10.83 20.92A9 9 0 0 1 6.52 19.14M4.86 17.48A9 9 0 0 1 3.08 13.17M3.08 10.83A9 9 0 0 1 4.86 6.52M6.52 4.86A9 9 0 0 1 10.83 3.08"
+        }
+      ]
+    },
+    {
+      "name": "arrow-up",
+      "label": "Rápido",
+      "group": "status",
+      "tags": [
+        "fast",
+        "rapido",
+        "pace"
+      ],
+      "shapes": [
+        {
+          "type": "path",
+          "d": "M12 19.5V5"
+        },
+        {
+          "type": "path",
+          "d": "M6.5 10.5L12 5l5.5 5.5"
+        }
+      ]
+    },
+    {
+      "name": "arrow-down",
+      "label": "Lento",
+      "group": "status",
+      "tags": [
+        "slow",
+        "lento",
+        "pace"
+      ],
+      "shapes": [
+        {
+          "type": "path",
+          "d": "M12 4.5V19"
+        },
+        {
+          "type": "path",
+          "d": "M6.5 13.5L12 19l5.5-5.5"
+        }
+      ]
+    },
+    {
+      "name": "clipboard",
+      "label": "Colar treino",
+      "group": "actions",
+      "tags": [
+        "paste",
+        "colar",
+        "plan"
+      ],
+      "shapes": [
+        {
+          "type": "rect",
+          "x": 5,
+          "y": 4.5,
+          "width": 14,
+          "height": 16.5,
+          "rx": 2.5
+        },
+        {
+          "type": "rect",
+          "x": 9,
+          "y": 3,
+          "width": 6,
+          "height": 3.5,
+          "rx": 1
+        },
+        {
+          "type": "path",
+          "d": "M8.5 11.5h7"
+        },
+        {
+          "type": "path",
+          "d": "M8.5 15h4.5"
+        }
+      ]
+    },
+    {
+      "name": "sync",
+      "label": "Sincronizar",
+      "group": "actions",
+      "tags": [
+        "sync",
+        "garmin",
+        "refresh"
+      ],
+      "shapes": [
+        {
+          "type": "path",
+          "d": "M19.5 12a7.5 7.5 0 0 1-13 5.1"
+        },
+        {
+          "type": "path",
+          "d": "M4.5 12a7.5 7.5 0 0 1 13-5.1"
+        },
+        {
+          "type": "path",
+          "d": "M17.5 3.5V7H14"
+        },
+        {
+          "type": "path",
+          "d": "M6.5 20.5V17H10"
+        }
+      ]
+    },
+    {
+      "name": "close",
+      "label": "Fechar",
+      "group": "actions",
+      "tags": [
+        "close",
+        "fechar",
+        "dismiss"
+      ],
+      "shapes": [
+        {
+          "type": "path",
+          "d": "M6.5 6.5l11 11"
+        },
+        {
+          "type": "path",
+          "d": "M17.5 6.5l-11 11"
+        }
+      ]
+    },
+    {
+      "name": "chevron-left",
+      "label": "Semana anterior",
+      "group": "actions",
+      "tags": [
+        "previous",
+        "back"
+      ],
+      "shapes": [
+        {
+          "type": "path",
+          "d": "M14.5 5.5L8 12l6.5 6.5"
+        }
+      ]
+    },
+    {
+      "name": "chevron-right",
+      "label": "Próxima semana",
+      "group": "actions",
+      "tags": [
+        "next",
+        "forward"
+      ],
+      "shapes": [
+        {
+          "type": "path",
+          "d": "M9.5 5.5L16 12l-6.5 6.5"
+        }
+      ]
+    },
+    {
+      "name": "trash",
+      "label": "Remover",
+      "group": "actions",
+      "tags": [
+        "delete",
+        "remover"
+      ],
+      "shapes": [
+        {
+          "type": "path",
+          "d": "M4 7h16"
+        },
+        {
+          "type": "path",
+          "d": "M9.5 7V5a1.5 1.5 0 0 1 1.5-1.5h2A1.5 1.5 0 0 1 14.5 5v2"
+        },
+        {
+          "type": "path",
+          "d": "M6 7l.9 12.2A2 2 0 0 0 8.9 21h6.2a2 2 0 0 0 2-1.8L18 7"
+        },
+        {
+          "type": "path",
+          "d": "M10.5 11v6"
+        },
+        {
+          "type": "path",
+          "d": "M13.5 11v6"
+        }
+      ]
+    },
+    {
+      "name": "sparkle",
+      "label": "Avaliação do Claude",
+      "group": "actions",
+      "tags": [
+        "ai",
+        "claude",
+        "review"
+      ],
+      "shapes": [
+        {
+          "type": "path",
+          "d": "M12 3.5Q13 11 20.5 12Q13 13 12 20.5Q11 13 3.5 12Q11 11 12 3.5z"
+        }
+      ]
+    },
+    {
+      "name": "pulse",
+      "label": "VFC",
+      "group": "health",
+      "tags": [
+        "hrv",
+        "vfc",
+        "variability"
+      ],
+      "shapes": [
+        {
+          "type": "path",
+          "d": "M3 12h3.5l2-5 3.5 10 2.5-7 1.5 2H21"
+        }
+      ]
+    },
+    {
+      "name": "heart",
+      "label": "FC de repouso",
+      "group": "health",
+      "tags": [
+        "heart rate",
+        "resting",
+        "bpm"
+      ],
+      "shapes": [
+        {
+          "type": "path",
+          "d": "M12 20.4s-8.4-4.9-8.4-11.1A4.7 4.7 0 0 1 12 6.5a4.7 4.7 0 0 1 8.4 2.8c0 6.2-8.4 11.1-8.4 11.1z"
+        }
+      ]
+    },
+    {
+      "name": "gauge",
+      "label": "Estresse",
+      "group": "health",
+      "tags": [
+        "stress",
+        "estresse",
+        "level"
+      ],
+      "shapes": [
+        {
+          "type": "path",
+          "d": "M5.64 18.36A9 9 0 1 1 18.36 18.36"
+        },
+        {
+          "type": "path",
+          "d": "M12 12l3.5-3.5"
+        },
+        {
+          "type": "circle",
+          "cx": 12,
+          "cy": 12,
+          "r": 1.1,
+          "paint": "fill"
+        }
+      ]
+    },
+    {
+      "name": "sidebar",
+      "label": "Menu lateral",
+      "group": "actions",
+      "tags": [
+        "sidebar",
+        "menu",
+        "collapse",
+        "recolher"
+      ],
+      "shapes": [
+        {
+          "type": "rect",
+          "x": 3,
+          "y": 4.5,
+          "width": 18,
+          "height": 15,
+          "rx": 2.5
+        },
+        {
+          "type": "path",
+          "d": "M9.5 4.5v15"
+        },
+        {
+          "type": "path",
+          "d": "M5.5 8.5h1.5"
+        },
+        {
+          "type": "path",
+          "d": "M5.5 11.5h1.5"
+        }
+      ]
+    }
+  ]
+}

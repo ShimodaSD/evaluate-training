@@ -2,9 +2,9 @@
 import type { PaceStatus } from '../api/types'
 
 export const PACE_LABEL: Record<PaceStatus, string> = {
-  in_range: '✓ no alvo',
-  fast: '↑ rápido',
-  slow: '↓ lento',
+  in_range: 'no alvo',
+  fast: 'rápido',
+  slow: 'lento',
 }
 
 export function formatKm(meters: number): string {
@@ -52,3 +52,6 @@ const shortFormat = new Intl.DateTimeFormat('pt-BR', { day: '2-digit', month: 's
 
 export const formatWeekday = (iso: string) => weekdayFormat.format(parseDate(iso)).replace('.', '')
 export const formatShortDate = (iso: string) => shortFormat.format(parseDate(iso)).replace('.', '')
+
+const monthFormat = new Intl.DateTimeFormat('pt-BR', { month: 'long', year: 'numeric' })
+export const formatMonth = (iso: string) => monthFormat.format(parseDate(iso))

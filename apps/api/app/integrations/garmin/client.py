@@ -1,14 +1,15 @@
 """Cliente mínimo da Garmin Connect Personal API.
 
 Referência: https://github.com/garmin/connect-personal-api-python
-A chave pessoal é trocada por um token Bearer (JWT válido por 24 h) a cada
-sincronização; como a sincronização é manual, não há cache de token.
+A chave pessoal é trocada por um token Bearer (JWT válido por 24 h). A troca
+leva ~2 s, então o token fica em memória por 23 h e é renovado se a Garmin o recusar.
 """
 
 from __future__ import annotations
 
 import datetime as dt
 import io
+import time
 import zipfile
 from typing import Any
 
@@ -18,27 +19,45 @@ TOKEN_PATH = "/personalapitoken-service/personal-api/personal-api-key/token"
 SEARCH_PATH = "/activitylist-service/activities/search/activities"
 DOWNLOAD_PATH = "/download-service/files/activity/{activity_id}"
 PAGE_SIZE = 100
+TOKEN_TTL_S = 23 * 3600
+
+# shortcut: cache por processo; com vários workers cada um troca a chave uma vez por dia.
+_tokens: dict[tuple[str, str], tuple[str, float]] = {}
 
 
 class GarminError(RuntimeError):
     pass
 
 
+class GarminAuthError(GarminError):
+    pass
+
+
 class GarminClient:
     def __init__(self, api_key: str, base_url: str, transport: httpx.BaseTransport | None = None):
         self._api_key = api_key
+        self._cache_key = (base_url, api_key)
         self._http = httpx.Client(base_url=base_url, timeout=30, transport=transport)
 
     def __enter__(self) -> GarminClient:
-        token = self._request(
+        cached = _tokens.get(self._cache_key)
+        if cached and cached[1] > time.monotonic():
+            self._http.headers["Authorization"] = f"Bearer {cached[0]}"
+        else:
+            self._authenticate()
+        return self
+
+    def _authenticate(self) -> None:
+        self._http.headers.pop("Authorization", None)
+        token = self._send(
             "POST",
             TOKEN_PATH,
             headers={"Accept": "*/*", "Authorization": f"ApiKey {self._api_key}"},
         ).text.strip()
         if not token:
             raise GarminError("a Garmin não devolveu um token de acesso")
+        _tokens[self._cache_key] = (token, time.monotonic() + TOKEN_TTL_S)
         self._http.headers["Authorization"] = f"Bearer {token}"
-        return self
 
     def __exit__(self, *exc_info: object) -> None:
         self._http.close()
@@ -79,11 +98,21 @@ class GarminClient:
 
     def _request(self, method: str, path: str, **kwargs) -> httpx.Response:
         try:
+            return self._send(method, path, **kwargs)
+        except GarminAuthError:
+            # Token em cache revogado ou expirado antes da hora: troca a chave de novo, uma vez.
+            if _tokens.pop(self._cache_key, None) is None:
+                raise
+        self._authenticate()
+        return self._send(method, path, **kwargs)
+
+    def _send(self, method: str, path: str, **kwargs) -> httpx.Response:
+        try:
             response = self._http.request(method, path, **kwargs)
         except httpx.HTTPError as exc:
             raise GarminError(f"falha de conexão com a Garmin: {exc}") from exc
         if response.status_code in (401, 403):
-            raise GarminError("chave da Garmin inválida ou expirada (GARMIN_PERSONAL_API_KEY)")
+            raise GarminAuthError("chave da Garmin inválida ou expirada (GARMIN_PERSONAL_API_KEY)")
         if response.is_error:
             raise GarminError(f"a Garmin respondeu {response.status_code} em {path}")
         return response

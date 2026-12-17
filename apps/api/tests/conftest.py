@@ -10,9 +10,18 @@ from sqlalchemy.pool import StaticPool
 import app.models  # noqa: F401  (registra os modelos no metadata)
 from app.core.config import Settings, get_settings
 from app.db.session import Base, get_db
+from app.integrations.garmin import client as garmin_client
 from app.main import create_app
 
 FIXTURES = Path(__file__).parent / "fixtures"
+
+
+@pytest.fixture(autouse=True)
+def _sem_token_em_cache() -> Iterator[None]:
+    """O token da Garmin fica em memória entre requisições: cada teste começa sem ele."""
+    garmin_client._tokens.clear()
+    yield
+    garmin_client._tokens.clear()
 
 
 @pytest.fixture

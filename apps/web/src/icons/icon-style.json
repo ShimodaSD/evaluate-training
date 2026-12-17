@@ -1,0 +1,47 @@
+{
+  "name": "kyoto-dusk-outline",
+  "grid": 24,
+  "live": 20,
+  "paint": "stroke",
+  "prefix": "ic",
+  "stroke": { "width": 1.75, "linecap": "round", "linejoin": "round" },
+  "radius": { "outer": 2.5, "inner": 1 },
+  "tones": { "line": { "fallbackOpacity": 1 } },
+  "palette": {
+    "light": {
+      "default": { "line": { "hex": "#56677D", "token": "--text-muted" } },
+      "hover": { "line": { "hex": "#0A1633", "token": "--text-primary" } },
+      "active": { "line": { "hex": "#AE4C17", "token": "--accent" } },
+      "disabled": { "line": "#B9C2CD" }
+    },
+    "dark": {
+      "default": { "line": { "hex": "#94A4B6", "token": "--text-muted" } },
+      "hover": { "line": { "hex": "#F5EEE6", "token": "--text-primary" } },
+      "active": { "line": { "hex": "#F08A4B", "token": "--accent" } },
+      "disabled": { "line": "#3A5280" }
+    }
+  },
+  "sizes": [16, 20, 24],
+  "darkMode": "media",
+  "context": {
+    "font": "system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif",
+    "radius": 10,
+    "brand": "#0A1633",
+    "onBrand": "#FFF7EE",
+    "surface": "#FFFBF6",
+    "sidebar": "#F6F0E8",
+    "text": "#0A1633",
+    "border": "#E2D5C5",
+    "surfaceDark": "#10204A",
+    "sidebarDark": "#0A1633",
+    "textDark": "#F5EEE6",
+    "borderDark": "#25457A"
+  },
+  "rationale": [
+    { "decision": "outline, one tone", "because": "chosen by the person; dense UI (badges, tables, 16-20 px buttons) and icons must inherit the status color of each badge", "source": "interview" },
+    { "decision": "stroke 1.75, round caps and joins", "because": "UI is soft and rounded with semibold labels; 1.75 stays crisp at 16 px (1.17 px) without looking heavy next to 600-weight text", "source": "apps/web/src/index.css (.button font-weight 600)" },
+    { "decision": "radius 2.5 outer, 1 inner", "because": "--radius-sm 10px on buttons and fields, --radius 16px on cards: soft corners, about 0.25x on a 24 grid", "source": "apps/web/src/index.css :root" },
+    { "decision": "default line = --text-muted, active = --accent", "because": "Kyoto Dusk tokens: muted slate for resting icons, dusk orange for the selected view; both pass 3:1 on cards in light and dark (5.6 and 4.9 / 6.2 and 6.4)", "source": "apps/web/src/index.css :root" },
+    { "decision": "dark mode by media query", "because": "the site follows the system theme with color-scheme: light dark and light-dark() tokens; no class toggle exists", "source": "apps/web/src/index.css :root" }
+  ]
+}

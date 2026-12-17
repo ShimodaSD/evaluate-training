@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import { analyzeWeek } from '../api/client'
+import { SparkleIcon } from '../icons/src/icons/sparkle'
 
 /** Avaliação da semana escrita pelo Claude, gerada sob demanda. */
 export function CoachCard({ day }: { day: string }) {
@@ -31,6 +32,7 @@ export function CoachCard({ day }: { day: string }) {
           onClick={handleClick}
           disabled={loading}
         >
+          <SparkleIcon size={16} />
           {loading ? 'Avaliando...' : analysis ? 'Avaliar de novo' : 'Avaliar semana'}
         </button>
       </div>

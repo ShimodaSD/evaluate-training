@@ -2,6 +2,9 @@ import { useState, type DragEvent } from 'react'
 import { syncGarmin, uploadActivities } from '../api/client'
 import type { UploadResult } from '../api/types'
 import { formatKm, formatPace, formatWeekday } from '../lib/format'
+import { CheckCircleIcon } from '../icons/src/icons/check-circle'
+import { SyncIcon } from '../icons/src/icons/sync'
+import { UploadIcon } from '../icons/src/icons/upload'
 
 const ACCEPT = '.fit,.gpx,.tcx'
 
@@ -52,6 +55,7 @@ export function ActivityUpload({ onUploaded }: { onUploaded: () => void }) {
           className="visually-hidden"
           onChange={(e) => send(Array.from(e.target.files ?? []))}
         />
+        <UploadIcon size={32} className="dropzone__icon" />
         <strong>{uploading ? 'Enviando...' : 'Arraste os arquivos ou clique para escolher'}</strong>
         <span className="muted">FIT, GPX ou TCX exportados do Garmin Connect</span>
       </label>
@@ -61,6 +65,7 @@ export function ActivityUpload({ onUploaded }: { onUploaded: () => void }) {
         disabled={uploading}
         onClick={() => void run(syncGarmin)}
       >
+        <SyncIcon size={18} />
         Sincronizar corridas do Garmin (últimos 7 dias)
       </button>
       {error ? (
@@ -74,8 +79,8 @@ export function ActivityUpload({ onUploaded }: { onUploaded: () => void }) {
             <ul className="alert alert--success upload-list">
               {result.created.map((a) => (
                 <li key={a.id}>
-                  ✓ {formatWeekday(a.activity_date)}: {formatKm(a.distance_m)} ·{' '}
-                  {formatPace(a.pace_s_per_km)}
+                  <CheckCircleIcon size={14} /> {formatWeekday(a.activity_date)}:{' '}
+                  {formatKm(a.distance_m)} · {formatPace(a.pace_s_per_km)}
                 </li>
               ))}
             </ul>

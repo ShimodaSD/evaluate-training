@@ -26,7 +26,7 @@ export const weekKey = (day: string) => `/weeks/${day}`
 
 export const statsKey = '/stats'
 
-export const wellnessKey = '/garmin/wellness'
+export const wellnessKey = (day: string) => `/garmin/wellness?day=${day}`
 
 export const previewPlan = (text: string) =>
   request<PlannedWorkoutStructure[]>('/planned-workouts/preview', json({ text }))

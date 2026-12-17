@@ -1,0 +1,261 @@
+{
+  "name": "@evaluate-training/icons",
+  "style": "kyoto-dusk-outline",
+  "framework": "react",
+  "grid": 24,
+  "icons": [
+    {
+      "name": "calendar",
+      "label": "Semana",
+      "group": "navigation",
+      "tags": [
+        "week",
+        "semana",
+        "agenda"
+      ],
+      "component": "CalendarIcon"
+    },
+    {
+      "name": "check-circle",
+      "label": "Cumprido",
+      "group": "status",
+      "tags": [
+        "done",
+        "good",
+        "ready",
+        "ok"
+      ],
+      "component": "CheckCircleIcon"
+    },
+    {
+      "name": "x-circle",
+      "label": "Não feito",
+      "group": "status",
+      "tags": [
+        "missed",
+        "alert",
+        "recover",
+        "error"
+      ],
+      "component": "XCircleIcon"
+    },
+    {
+      "name": "half-circle",
+      "label": "Parcial",
+      "group": "status",
+      "tags": [
+        "partial",
+        "warning",
+        "easy"
+      ],
+      "component": "HalfCircleIcon"
+    },
+    {
+      "name": "heart-pulse",
+      "label": "Saúde",
+      "group": "navigation",
+      "tags": [
+        "health",
+        "saude",
+        "wellness"
+      ],
+      "component": "HeartPulseIcon"
+    },
+    {
+      "name": "moon",
+      "label": "Sono",
+      "group": "health",
+      "tags": [
+        "sleep",
+        "sono",
+        "night"
+      ],
+      "component": "MoonIcon"
+    },
+    {
+      "name": "upload",
+      "label": "Enviar atividade",
+      "group": "actions",
+      "tags": [
+        "upload",
+        "file",
+        "fit"
+      ],
+      "component": "UploadIcon"
+    },
+    {
+      "name": "battery",
+      "label": "Body Battery",
+      "group": "health",
+      "tags": [
+        "energy",
+        "body battery",
+        "recovery"
+      ],
+      "component": "BatteryIcon"
+    },
+    {
+      "name": "chart-bars",
+      "label": "Estatísticas",
+      "group": "navigation",
+      "tags": [
+        "stats",
+        "estatisticas",
+        "chart"
+      ],
+      "component": "ChartBarsIcon"
+    },
+    {
+      "name": "circle-dashed",
+      "label": "Planejado",
+      "group": "status",
+      "tags": [
+        "planned",
+        "upcoming",
+        "pending"
+      ],
+      "component": "CircleDashedIcon"
+    },
+    {
+      "name": "arrow-up",
+      "label": "Rápido",
+      "group": "status",
+      "tags": [
+        "fast",
+        "rapido",
+        "pace"
+      ],
+      "component": "ArrowUpIcon"
+    },
+    {
+      "name": "arrow-down",
+      "label": "Lento",
+      "group": "status",
+      "tags": [
+        "slow",
+        "lento",
+        "pace"
+      ],
+      "component": "ArrowDownIcon"
+    },
+    {
+      "name": "clipboard",
+      "label": "Colar treino",
+      "group": "actions",
+      "tags": [
+        "paste",
+        "colar",
+        "plan"
+      ],
+      "component": "ClipboardIcon"
+    },
+    {
+      "name": "sync",
+      "label": "Sincronizar",
+      "group": "actions",
+      "tags": [
+        "sync",
+        "garmin",
+        "refresh"
+      ],
+      "component": "SyncIcon"
+    },
+    {
+      "name": "close",
+      "label": "Fechar",
+      "group": "actions",
+      "tags": [
+        "close",
+        "fechar",
+        "dismiss"
+      ],
+      "component": "CloseIcon"
+    },
+    {
+      "name": "chevron-left",
+      "label": "Semana anterior",
+      "group": "actions",
+      "tags": [
+        "previous",
+        "back"
+      ],
+      "component": "ChevronLeftIcon"
+    },
+    {
+      "name": "chevron-right",
+      "label": "Próxima semana",
+      "group": "actions",
+      "tags": [
+        "next",
+        "forward"
+      ],
+      "component": "ChevronRightIcon"
+    },
+    {
+      "name": "trash",
+      "label": "Remover",
+      "group": "actions",
+      "tags": [
+        "delete",
+        "remover"
+      ],
+      "component": "TrashIcon"
+    },
+    {
+      "name": "sparkle",
+      "label": "Avaliação do Claude",
+      "group": "actions",
+      "tags": [
+        "ai",
+        "claude",
+        "review"
+      ],
+      "component": "SparkleIcon"
+    },
+    {
+      "name": "pulse",
+      "label": "VFC",
+      "group": "health",
+      "tags": [
+        "hrv",
+        "vfc",
+        "variability"
+      ],
+      "component": "PulseIcon"
+    },
+    {
+      "name": "heart",
+      "label": "FC de repouso",
+      "group": "health",
+      "tags": [
+        "heart rate",
+        "resting",
+        "bpm"
+      ],
+      "component": "HeartIcon"
+    },
+    {
+      "name": "gauge",
+      "label": "Estresse",
+      "group": "health",
+      "tags": [
+        "stress",
+        "estresse",
+        "level"
+      ],
+      "component": "GaugeIcon"
+    },
+    {
+      "name": "sidebar",
+      "label": "Menu lateral",
+      "group": "actions",
+      "tags": [
+        "sidebar",
+        "menu",
+        "collapse",
+        "recolher"
+      ],
+      "component": "SidebarIcon"
+    }
+  ]
+}

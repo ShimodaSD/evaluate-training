@@ -38,6 +38,19 @@ describe('App', () => {
     expect(screen.getByText('100%')).toBeInTheDocument()
   })
 
+  it('recolhe o menu lateral mantendo os nomes das visões', async () => {
+    mockFetch({ '/api/weeks/': () => jsonResponse(emptyWeek()) })
+    renderWithSWR(<App />)
+
+    await userEvent.click(screen.getByRole('button', { name: 'Recolher menu' }))
+
+    expect(screen.getByRole('button', { name: 'Expandir menu' })).toHaveAttribute(
+      'aria-expanded',
+      'false',
+    )
+    expect(screen.getByRole('button', { name: 'Estatísticas' })).toBeInTheDocument()
+  })
+
   it('navega para a semana anterior', async () => {
     const fetchMock = mockFetch({ '/api/weeks/': () => jsonResponse(weekWithWorkouts()) })
     const user = userEvent.setup()
@@ -73,7 +86,7 @@ describe('App', () => {
 
     expect(await screen.findByText('Aderência geral')).toBeInTheDocument()
     expect(screen.getByText(/deixou de fazer 1 de 2 treinos/)).toBeInTheDocument()
-    expect(screen.getByText('✓ no alvo: 1 (100%)')).toBeInTheDocument()
+    expect(screen.getByText('no alvo: 1 (100%)')).toBeInTheDocument()
     expect(screen.getByRole('cell', { name: 'Intervalado' })).toBeInTheDocument()
   })
 
@@ -82,7 +95,8 @@ describe('App', () => {
       '/api/weeks/': () => jsonResponse(weekWithWorkouts()),
       '/api/garmin/wellness': () =>
         jsonResponse({
-          date: '2026-11-20',
+          // Responde com o dia pedido, como a API real.
+          date: String(vi.mocked(fetch).mock.lastCall?.[0]).split('day=')[1],
           readiness: 'easy',
           signals: [
             { key: 'hrv', level: 'good', message: 'VFC equilibrada: 70 ms.' },
@@ -105,6 +119,18 @@ describe('App', () => {
               stress_avg: 30,
               steps: 4000,
             },
+            {
+              date: '2026-11-19',
+              resting_hr: 50,
+              hrv_last_night: 72,
+              hrv_status: 'BALANCED',
+              sleep_s: 28800,
+              sleep_score: 85,
+              sleep_need_s: 28800,
+              body_battery_max: 90,
+              stress_avg: 25,
+              steps: 9000,
+            },
           ],
         }),
     })
@@ -113,10 +139,16 @@ describe('App', () => {
     renderWithSWR(<App />)
     await user.click(await screen.findByRole('button', { name: 'Saúde' }))
 
-    expect(await screen.findByText('Hoje, só treino leve')).toBeInTheDocument()
+    expect(await screen.findByText('Dia de treino leve')).toBeInTheDocument()
     expect(screen.getByText(/1 de 2 sinais bons/)).toBeInTheDocument()
     expect(screen.getByText('Alerta')).toBeInTheDocument()
     expect(screen.getByRole('cell', { name: '5h00' })).toBeInTheDocument()
+
+    // Escolher um dia na tabela busca a prontidão daquele dia.
+    await user.click(screen.getByRole('button', { name: '19 de nov' }))
+    expect(await screen.findByText('Prontidão de 19 de nov')).toBeInTheDocument()
+    expect(fetch).toHaveBeenLastCalledWith('/api/garmin/wellness?day=2026-11-19', undefined)
+    expect(screen.getByRole('button', { name: 'Hoje' })).toBeInTheDocument()
   })
 
   it('mostra erro quando a API falha', async () => {

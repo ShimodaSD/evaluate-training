@@ -1,4 +1,5 @@
 import { useEffect, useId, useRef, type PointerEvent, type ReactNode } from 'react'
+import { CloseIcon } from '../icons/src/icons/close'
 
 interface Props {
   title: string
@@ -52,7 +53,7 @@ export function Dialog({ title, open, onClose, children }: Props) {
           onClick={onClose}
           aria-label="Fechar"
         >
-          ✕
+          <CloseIcon size={18} />
         </button>
       </header>
       {open ? children : null}
