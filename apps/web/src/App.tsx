@@ -8,10 +8,13 @@ import { DayList } from './components/DayList'
 import { Dialog } from './components/Dialog'
 import { DistanceChart } from './components/DistanceChart'
 import { EmptyWeek } from './components/EmptyWeek'
+import { GarminSync } from './components/GarminSync'
+import { GoalsCard } from './components/GoalsCard'
 import { HealthPage } from './components/HealthPage'
 import { NextAction } from './components/NextAction'
 import { PlanForm } from './components/PlanForm'
 import { StatsPage } from './components/StatsPage'
+import { TodayCard } from './components/TodayCard'
 import { useWeek } from './hooks/useWeek'
 import { addDays, formatShortDate, toIsoDate } from './lib/format'
 import { CalendarIcon } from './icons/src/icons/calendar'
@@ -52,7 +55,7 @@ function App() {
         <div className="sidebar__top">
           <div className="brand">
             <img className="brand__mark" src="/favicon.svg" alt="" width={28} height={28} />
-            <h1 className="sidebar__label">Treinos de corrida</h1>
+            <h1 className="sidebar__label">Treinos</h1>
           </div>
           <button
             type="button"
@@ -135,6 +138,7 @@ function App() {
             ) : null}
           </div>
           <div className="topbar__actions">
+            <GarminSync onSynced={refreshWeeks} />
             <button
               type="button"
               className="button button--secondary"
@@ -168,6 +172,8 @@ function App() {
             <div className="grid">
               <AdherenceHero week={week} />
               <NextAction week={week} today={today} onUpload={() => setPanel('upload')} />
+              <GoalsCard week={week} />
+              <TodayCard />
               <CoachCard key={week.week_start} day={week.week_start} />
               <DistanceChart days={week.days} />
               <DayList days={week.days} today={today} onDelete={handleDelete} />

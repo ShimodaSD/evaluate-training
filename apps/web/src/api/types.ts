@@ -1,5 +1,7 @@
+/** Paces vêm sempre em s/km; o esporte só muda a exibição. */
+export type Sport = 'run' | 'bike' | 'swim' | 'other'
 export type PaceStatus = 'in_range' | 'fast' | 'slow'
-export type WorkoutStatus = 'done' | 'partial' | 'missed' | 'planned'
+export type WorkoutStatus = 'done' | 'partial' | 'unrated' | 'missed' | 'planned'
 
 export interface PlannedStep {
   kind: 'step'
@@ -9,6 +11,8 @@ export interface PlannedStep {
   duration_s: number | null
   pace_min_s_per_km: number | null
   pace_max_s_per_km: number | null
+  power_min_w: number | null
+  power_max_w: number | null
   zone_min: number | null
   zone_max: number | null
   is_rest: boolean
@@ -33,6 +37,7 @@ export interface PlannedWorkout {
   raw_text: string
   structure: PlannedWorkoutStructure
   total_distance_m: number
+  sport: Sport
 }
 
 export interface Activity {
@@ -45,6 +50,8 @@ export interface Activity {
   duration_s: number
   avg_hr: number | null
   max_hr: number | null
+  avg_power_w: number | null
+  sport: Sport
   pace_s_per_km: number | null
 }
 
@@ -57,10 +64,13 @@ export interface StepComparison {
   planned_duration_s: number | null
   target_pace_min_s_per_km: number | null
   target_pace_max_s_per_km: number | null
+  target_power_min_w: number | null
+  target_power_max_w: number | null
   actual_distance_m: number
   actual_duration_s: number
   actual_pace_s_per_km: number | null
   actual_avg_hr: number | null
+  actual_avg_power_w: number | null
   pace_status: PaceStatus | null
 }
 
@@ -68,11 +78,13 @@ export interface WorkoutComparison {
   planned_distance_m: number
   actual_distance_m: number
   distance_ratio: number | null
+  duration_ratio: number | null
   actual_pace_s_per_km: number | null
   pace_status: PaceStatus | null
   pace_in_range_ratio: number | null
   steps: StepComparison[] | null
-  adherence_pct: number
+  /** null: volume cumprido, intensidade sem como avaliar. */
+  adherence_pct: number | null
   status: WorkoutStatus
 }
 
@@ -89,14 +101,52 @@ export interface DaySummary {
   extra_activities: Activity[]
 }
 
+export interface SportTotals {
+  sport: Sport
+  planned_distance_m: number
+  actual_distance_m: number
+  actual_duration_s: number
+  planned_workouts: number
+  completed_workouts: number
+}
+
+export interface WeekGoals {
+  /** null sem pedais na semana ou sem a faixa de Z2 no .env. */
+  bike: {
+    z2_min_w: number
+    z2_max_w: number
+    in_s: number
+    above_s: number
+    below_s: number
+    unmeasured_s: number
+  } | null
+  easy_runs: {
+    count: number
+    distance_m: number
+    duration_s: number
+    pace_s_per_km: number | null
+    avg_hr: number | null
+  } | null
+  hard_runs: {
+    count: number
+    unmeasured: number
+    reps: number
+    reps_in_range: number
+    reps_fast: number
+    reps_slow: number
+    rep_pace_s_per_km: number | null
+  } | null
+}
+
 export interface WeekSummary {
   week_start: string
   week_end: string
-  planned_distance_m: number
-  actual_distance_m: number
   planned_workouts: number
   completed_workouts: number
   adherence_pct: number | null
+  actual_duration_s: number
+  sports: SportTotals[]
+  goals: WeekGoals
   days: DaySummary[]
 }
 
@@ -110,9 +160,9 @@ export interface TrainingStats {
   planned_workouts: number
   done: number
   partial: number
+  unrated: number
   missed: number
-  planned_distance_m: number
-  matched_distance_m: number
+  actual_duration_s: number
   adherence_pct: number | null
   distance_error_pct: number | null
   pace: Record<PaceStatus, number>
@@ -144,4 +194,14 @@ export interface WellnessReport {
   vo2max: number | null
   vo2max_change: number | null
   days: WellnessDay[]
+}
+
+export interface TodayRecommendation {
+  readiness: 'alta' | 'moderada' | 'baixa'
+  sport: Sport | 'rest'
+  title: string
+  duration_min: number | null
+  workout: string
+  reason: string
+  unavailable: string[]
 }

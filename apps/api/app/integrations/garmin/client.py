@@ -9,6 +9,7 @@ from __future__ import annotations
 
 import datetime as dt
 import io
+import logging
 import time
 import zipfile
 from typing import Any
@@ -23,6 +24,8 @@ TOKEN_TTL_S = 23 * 3600
 
 # shortcut: cache por processo; com vários workers cada um troca a chave uma vez por dia.
 _tokens: dict[tuple[str, str], tuple[str, float]] = {}
+
+log = logging.getLogger("app.garmin")
 
 
 class GarminError(RuntimeError):
@@ -62,7 +65,7 @@ class GarminClient:
     def __exit__(self, *exc_info: object) -> None:
         self._http.close()
 
-    def search_running_activities(self, start: dt.date, end: dt.date) -> list[dict]:
+    def search_activities(self, start: dt.date, end: dt.date) -> list[dict]:
         activities: list[dict] = []
         while True:
             params = {
@@ -70,7 +73,6 @@ class GarminClient:
                 "limit": PAGE_SIZE,
                 "startDate": start.isoformat(),
                 "endDate": end.isoformat(),
-                "activityType": "running",
             }
             page = self._request("GET", SEARCH_PATH, params=params).json() or []
             activities.extend(page)
@@ -111,6 +113,14 @@ class GarminClient:
             response = self._http.request(method, path, **kwargs)
         except httpx.HTTPError as exc:
             raise GarminError(f"falha de conexão com a Garmin: {exc}") from exc
+        if response.is_error:
+            log.warning(
+                "Garmin %s %s respondeu %s: %s",
+                method,
+                path,
+                response.status_code,
+                response.text[:2000],
+            )
         if response.status_code in (401, 403):
             raise GarminAuthError("chave da Garmin inválida ou expirada (GARMIN_PERSONAL_API_KEY)")
         if response.is_error:

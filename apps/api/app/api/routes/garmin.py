@@ -14,7 +14,7 @@ from app.services.wellness import load_report
 router = APIRouter(prefix="/garmin", tags=["garmin"])
 
 
-def _client(settings: Settings) -> GarminClient:
+def garmin_client(settings: Settings) -> GarminClient:
     if not settings.garmin_personal_api_key:
         raise HTTPException(
             status.HTTP_400_BAD_REQUEST, "Configure GARMIN_PERSONAL_API_KEY no arquivo .env"
@@ -31,11 +31,11 @@ def sync(
     start: dt.date | None = None,
     end: dt.date | None = None,
 ) -> UploadResult:
-    """Importa as corridas do Garmin Connect (padrão: últimos 7 dias)."""
+    """Importa corridas, pedais e natações do Garmin Connect (padrão: últimos 7 dias)."""
     end = end or dt.date.today()
     start = start or end - dt.timedelta(days=7)
     try:
-        with _client(settings) as client:
+        with garmin_client(settings) as client:
             return sync_garmin(db, client, start, end, settings.timezone)
     except GarminError as exc:
         raise HTTPException(status.HTTP_502_BAD_GATEWAY, str(exc)) from exc
@@ -49,6 +49,6 @@ def wellness(db: DbSession, settings: AppSettings, day: dt.date | None = None) -
     if day > today:
         raise HTTPException(status.HTTP_400_BAD_REQUEST, "Escolha hoje ou um dia passado")
     try:
-        return load_report(db, day, today, lambda: _client(settings))
+        return load_report(db, day, today, lambda: garmin_client(settings))
     except GarminError as exc:
         raise HTTPException(status.HTTP_502_BAD_GATEWAY, str(exc)) from exc

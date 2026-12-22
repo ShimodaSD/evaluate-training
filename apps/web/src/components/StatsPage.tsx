@@ -1,7 +1,15 @@
 import useSWR from 'swr'
 import { fetcher, statsKey } from '../api/client'
 import type { TrainingStats } from '../api/types'
-import { formatKm, formatShortDate } from '../lib/format'
+import {
+  SPORT_LABEL,
+  formatClock,
+  formatKm,
+  formatPace,
+  formatPct,
+  formatPlanned,
+  formatShortDate,
+} from '../lib/format'
 import { PaceLabel } from './PaceLabel'
 import { EmptyWeek } from './EmptyWeek'
 import { StatusBadge } from './StatusBadge'
@@ -11,12 +19,14 @@ const pct = (part: number, total: number) => (total ? Math.round((100 * part) / 
 /** O maior ponto fraco do histórico vira uma orientação única. */
 function advice(stats: TrainingStats): string {
   const paceTotal = stats.pace.in_range + stats.pace.fast + stats.pace.slow
+  if (stats.planned_workouts === 0)
+    return 'Cole os treinos do TrainingPeaks para comparar o plano com o que você fez.'
   if (pct(stats.missed, stats.planned_workouts) >= 25)
     return `Você deixou de fazer ${stats.missed} de ${stats.planned_workouts} treinos. Consistência vem antes de precisão: encaixe os treinos da semana primeiro.`
   if (pct(stats.pace.fast, paceTotal) >= 30)
-    return `Você correu acima do pace alvo em ${pct(stats.pace.fast, paceTotal)}% dos trechos. Segure o ritmo, principalmente nos treinos leves.`
+    return `Você passou do alvo em ${pct(stats.pace.fast, paceTotal)}% dos trechos. Segure o ritmo, principalmente nos treinos leves.`
   if (pct(stats.pace.slow, paceTotal) >= 30)
-    return `Você ficou abaixo do pace alvo em ${pct(stats.pace.slow, paceTotal)}% dos trechos. Confira se o alvo está realista ou se falta recuperação.`
+    return `Você ficou abaixo do alvo em ${pct(stats.pace.slow, paceTotal)}% dos trechos. Confira se o alvo está realista ou se falta recuperação.`
   if ((stats.distance_error_pct ?? 0) > 10)
     return `Sua distância desvia em média ${Math.round(stats.distance_error_pct ?? 0)}% do planejado. Siga a distância prescrita.`
   return 'Você está executando o plano com precisão. Continue assim.'
@@ -32,10 +42,10 @@ export function StatsPage({ onAddPlan }: { onAddPlan: () => void }) {
       </p>
     )
   if (isLoading || !stats) return <p role="status">Carregando...</p>
-  if (stats.planned_workouts === 0) return <EmptyWeek onAddPlan={onAddPlan} />
+  if (stats.weeks.length === 0) return <EmptyWeek onAddPlan={onAddPlan} />
 
   const paceTotal = stats.pace.in_range + stats.pace.fast + stats.pace.slow
-  const weeks = stats.weeks.filter((w) => w.planned_workouts > 0 || w.actual_distance_m > 0)
+  const weeks = stats.weeks.filter((w) => w.planned_workouts > 0 || w.actual_duration_s > 0)
   const history = stats.weeks
     .flatMap((w) => w.days)
     .flatMap((d) => d.workouts.map((item) => ({ date: d.date, item })))
@@ -52,8 +62,8 @@ export function StatsPage({ onAddPlan }: { onAddPlan: () => void }) {
           {stats.adherence_pct == null ? '—' : `${Math.round(stats.adherence_pct)}%`}
         </p>
         <p className="hero__context">
-          {stats.done + stats.partial} de {stats.planned_workouts} treinos feitos ·{' '}
-          {formatKm(stats.matched_distance_m)} de {formatKm(stats.planned_distance_m)}
+          {stats.done + stats.partial + stats.unrated} de {stats.planned_workouts} treinos feitos ·{' '}
+          {formatClock(stats.actual_duration_s)} de treino
         </p>
       </section>
 
@@ -74,6 +84,12 @@ export function StatsPage({ onAddPlan }: { onAddPlan: () => void }) {
             <dd>
               <StatusBadge status="done" /> {stats.done} · <StatusBadge status="partial" />{' '}
               {stats.partial} · <StatusBadge status="missed" /> {stats.missed}
+              {stats.unrated > 0 ? (
+                <>
+                  {' '}
+                  · <StatusBadge status="unrated" /> {stats.unrated}
+                </>
+              ) : null}
             </dd>
           </div>
           <div>
@@ -85,12 +101,12 @@ export function StatsPage({ onAddPlan }: { onAddPlan: () => void }) {
             </dd>
           </div>
           <div>
-            <dt>Trechos com pace avaliado</dt>
+            <dt>Trechos com alvo avaliado</dt>
             <dd className="pace-list">
               {paceTotal === 0
-                ? 'Nenhum treino com pace alvo'
+                ? 'Nenhum treino com alvo'
                 : (['in_range', 'fast', 'slow'] as const).map((status) => (
-                    <PaceLabel key={status} status={status}>
+                    <PaceLabel key={status} status={status} byPower>
                       {`: ${stats.pace[status]} (${pct(stats.pace[status], paceTotal)}%)`}
                     </PaceLabel>
                   ))}
@@ -109,7 +125,7 @@ export function StatsPage({ onAddPlan }: { onAddPlan: () => void }) {
               <tr>
                 <th>Semana</th>
                 <th>Treinos feitos</th>
-                <th>Volume</th>
+                <th>Tempo</th>
                 <th>Aderência</th>
               </tr>
             </thead>
@@ -122,12 +138,60 @@ export function StatsPage({ onAddPlan }: { onAddPlan: () => void }) {
                   <td>
                     {w.completed_workouts} de {w.planned_workouts}
                   </td>
-                  <td>
-                    {formatKm(w.actual_distance_m)} de {formatKm(w.planned_distance_m)}
-                  </td>
+                  <td>{formatClock(w.actual_duration_s)}</td>
                   <td>{w.adherence_pct == null ? '—' : `${Math.round(w.adherence_pct)}%`}</td>
                 </tr>
               ))}
+            </tbody>
+          </table>
+        </div>
+      </section>
+
+      <section className="card" aria-labelledby="goals-title">
+        <h2 id="goals-title" className="card__label">
+          Evolução por objetivo
+        </h2>
+        <div
+          className="table-wrap"
+          tabIndex={0}
+          role="region"
+          aria-label="Tabela de evolução por objetivo"
+        >
+          <table className="steps">
+            <thead>
+              <tr>
+                <th>Semana</th>
+                <th>Bike em Z2</th>
+                <th>Bike acima da Z2</th>
+                <th>Rodagens</th>
+                <th>Tiros no alvo</th>
+              </tr>
+            </thead>
+            <tbody>
+              {weeks.map(({ week_start, goals: { bike, easy_runs: easy, hard_runs: hard } }) => {
+                const ridden = bike ? bike.in_s + bike.above_s + bike.below_s : 0
+                return (
+                  <tr key={week_start}>
+                    <td>{formatShortDate(week_start)}</td>
+                    <td>
+                      {bike && ridden > 0
+                        ? `${formatClock(bike.in_s)} (${formatPct(bike.in_s, ridden)})`
+                        : '—'}
+                    </td>
+                    <td>{bike && ridden > 0 ? formatClock(bike.above_s) : '—'}</td>
+                    <td>
+                      {easy
+                        ? `${formatPace(easy.pace_s_per_km)}${easy.avg_hr != null ? ` · FC ${Math.round(easy.avg_hr)}` : ''}`
+                        : '—'}
+                    </td>
+                    <td>
+                      {hard && hard.reps > 0
+                        ? `${hard.reps_in_range} de ${hard.reps} · ${formatPace(hard.rep_pace_s_per_km)}`
+                        : '—'}
+                    </td>
+                  </tr>
+                )
+              })}
             </tbody>
           </table>
         </div>
@@ -150,7 +214,7 @@ export function StatsPage({ onAddPlan }: { onAddPlan: () => void }) {
                 <th>Treino</th>
                 <th>Status</th>
                 <th>Distância</th>
-                <th>Pace no alvo</th>
+                <th>No alvo</th>
                 <th>Aderência</th>
               </tr>
             </thead>
@@ -160,20 +224,31 @@ export function StatsPage({ onAddPlan }: { onAddPlan: () => void }) {
                 return (
                   <tr key={item.planned.id}>
                     <td>{formatShortDate(date)}</td>
-                    <td>{item.planned.title ?? formatKm(item.planned.total_distance_m)}</td>
+                    <td>
+                      <span className="muted">{SPORT_LABEL[item.planned.sport]} · </span>
+                      {item.planned.title ?? formatPlanned(item.planned)}
+                    </td>
                     <td>
                       <StatusBadge status={item.status} />
                     </td>
                     <td>
-                      {formatKm(c?.actual_distance_m ?? 0)} de{' '}
-                      {formatKm(item.planned.total_distance_m)}
+                      {c ? formatKm(c.actual_distance_m) : '0 km'}
+                      {item.planned.total_distance_m > 0
+                        ? ` de ${formatKm(item.planned.total_distance_m)}`
+                        : ''}
                     </td>
                     <td>
                       {c?.pace_in_range_ratio == null
                         ? '—'
                         : `${Math.round(100 * c.pace_in_range_ratio)}%`}
                     </td>
-                    <td>{c ? `${Math.round(c.adherence_pct)}%` : '0%'}</td>
+                    <td>
+                      {!c
+                        ? '0%'
+                        : c.adherence_pct == null
+                          ? '—'
+                          : `${Math.round(c.adherence_pct)}%`}
+                    </td>
                   </tr>
                 )
               })}

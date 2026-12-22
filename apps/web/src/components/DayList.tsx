@@ -1,5 +1,12 @@
 import type { DaySummary, PlannedVsDone } from '../api/types'
-import { formatKm, formatPace, formatWeekday } from '../lib/format'
+import {
+  SPORT_LABEL,
+  formatKm,
+  formatPace,
+  formatPlanned,
+  formatPower,
+  formatWeekday,
+} from '../lib/format'
 import { StatusBadge } from './StatusBadge'
 import { StepTable } from './StepTable'
 import { TrashIcon } from '../icons/src/icons/trash'
@@ -17,21 +24,29 @@ function WorkoutItem({ item, onDelete }: { item: PlannedVsDone; onDelete: (id: n
       <details>
         <summary>
           <span className="workout__title">
-            {planned.title ?? `${formatKm(planned.total_distance_m)} planejado`}
+            <span className="muted">{SPORT_LABEL[planned.sport]} · </span>
+            {planned.title ?? `${formatPlanned(planned)} planejado`}
           </span>
           <StatusBadge status={item.status} />
           <span className="workout__numbers">
             {activity
-              ? `${formatKm(activity.distance_m)} · ${formatPace(activity.pace_s_per_km)}`
-              : formatKm(planned.total_distance_m)}
+              ? `${formatKm(activity.distance_m)} · ${formatPace(activity.pace_s_per_km, activity.sport)}${activity.avg_power_w != null ? ` · ${formatPower(activity.avg_power_w)}` : ''}`
+              : formatPlanned(planned)}
           </span>
-          {comparison ? (
+          {comparison?.adherence_pct != null ? (
             <span className="workout__score">{Math.round(comparison.adherence_pct)}%</span>
           ) : null}
         </summary>
         <div className="workout__body">
+          {item.status === 'unrated' ? (
+            <p className="muted">
+              Você cumpriu o volume, mas a gravação não tem os dados para conferir a intensidade:
+              uma volta por passo do treino e, na bike, a potência. Este treino não entra na
+              aderência.
+            </p>
+          ) : null}
           {comparison?.steps ? (
-            <StepTable steps={comparison.steps} />
+            <StepTable steps={comparison.steps} sport={planned.sport} />
           ) : (
             <pre className="workout__plan">{planned.raw_text}</pre>
           )}
@@ -68,9 +83,11 @@ export function DayList({ days, today, onDelete }: Props) {
                 ))}
                 {day.extra_activities.map((a) => (
                   <li key={a.id} className="workout workout--extra">
-                    <span className="workout__title">Atividade extra</span>
+                    <span className="workout__title">
+                      Atividade extra <span className="muted">· {SPORT_LABEL[a.sport]}</span>
+                    </span>
                     <span className="workout__numbers">
-                      {formatKm(a.distance_m)} · {formatPace(a.pace_s_per_km)}
+                      {formatKm(a.distance_m)} · {formatPace(a.pace_s_per_km, a.sport)}
                     </span>
                   </li>
                 ))}

@@ -16,6 +16,18 @@ describe('App', () => {
     vi.unstubAllGlobals()
   })
 
+  it('não dá nota quando a intensidade não pode ser avaliada', async () => {
+    const week = weekWithWorkouts()
+    const item = week.days[1].workouts[0]
+    item.status = 'unrated'
+    item.comparison = { ...item.comparison!, adherence_pct: null, status: 'unrated' }
+    mockFetch({ '/api/weeks/': () => jsonResponse(week) })
+    renderWithSWR(<App />)
+
+    expect(await screen.findByText('Intensidade não avaliada')).toBeInTheDocument()
+    expect(screen.queryByText('0%')).not.toBeInTheDocument()
+  })
+
   it('mostra o estado vazio com uma ação única quando não há plano', async () => {
     mockFetch({ '/api/weeks/': () => jsonResponse(emptyWeek()) })
 
@@ -31,7 +43,8 @@ describe('App', () => {
     renderWithSWR(<App />)
 
     expect(await screen.findByText('50%')).toBeInTheDocument()
-    expect(screen.getByText(/1 de 2 treinos feitos/)).toBeInTheDocument()
+    expect(screen.getByText(/1 de 2 treinos feitos · 43:20 de treino/)).toBeInTheDocument()
+    expect(screen.getByText('Corrida: 8 km de 16 km')).toBeInTheDocument()
     expect(screen.getByText('Falta registrar')).toBeInTheDocument()
     expect(screen.getByText('Cumprido')).toBeInTheDocument()
     expect(screen.getByText('Não feito')).toBeInTheDocument()
@@ -70,6 +83,7 @@ describe('App', () => {
           planned_workouts: 2,
           done: 1,
           partial: 0,
+          unrated: 0,
           missed: 1,
           planned_distance_m: 16000,
           matched_distance_m: 8000,
@@ -87,7 +101,7 @@ describe('App', () => {
     expect(await screen.findByText('Aderência geral')).toBeInTheDocument()
     expect(screen.getByText(/deixou de fazer 1 de 2 treinos/)).toBeInTheDocument()
     expect(screen.getByText('no alvo: 1 (100%)')).toBeInTheDocument()
-    expect(screen.getByRole('cell', { name: 'Intervalado' })).toBeInTheDocument()
+    expect(screen.getByRole('cell', { name: /Intervalado/ })).toBeInTheDocument()
   })
 
   it('mostra a prontidão de hoje com os dados da Garmin', async () => {
