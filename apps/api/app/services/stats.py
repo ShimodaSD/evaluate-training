@@ -1,4 +1,4 @@
-"""Estatísticas do histórico: aderência e precisão de distância e pace."""
+"""Estatísticas do histórico: aderência e precisão de distância e alvo (pace ou potência)."""
 
 from __future__ import annotations
 
@@ -13,13 +13,13 @@ from app.schemas.comparison import PaceCounts, TrainingStats
 from app.services.week import build_days, summarize_week, week_bounds
 
 
-def build_stats(db: Session, today: dt.date | None = None) -> TrainingStats:
+def build_stats(db: Session, start_weekday: int = 0, today: dt.date | None = None) -> TrainingStats:
     today = today or dt.date.today()
     first = db.scalar(select(func.min(PlannedWorkout.scheduled_date)))
     weeks = []
     if first is not None and first <= today:
-        start, _ = week_bounds(first)
-        _, end = week_bounds(today)
+        start, _ = week_bounds(first, start_weekday)
+        _, end = week_bounds(today, start_weekday)
         days = build_days(db, start, end, today)
         weeks = [summarize_week(days[i : i + 7]) for i in range(0, len(days), 7)]
 
@@ -42,8 +42,7 @@ def build_stats(db: Session, today: dt.date | None = None) -> TrainingStats:
         done=sum(w.status == "done" for w in past),
         partial=sum(w.status == "partial" for w in past),
         missed=sum(w.status == "missed" for w in past),
-        planned_distance_m=sum(w.planned.total_distance_m for w in past),
-        matched_distance_m=sum(c.actual_distance_m for c in compared),
+        actual_duration_s=sum(w.actual_duration_s for w in weeks),
         adherence_pct=round(sum(scores) / len(scores), 1) if scores else None,
         distance_error_pct=round(100 * sum(abs(r - 1) for r in ratios) / len(ratios), 1)
         if ratios

@@ -235,3 +235,5 @@ dist/
 
 # Trabalho temporário da skill generate-icons
 .icon-work/
+# Logs da API
+logs/
