@@ -163,7 +163,7 @@ def test_estatisticas_do_historico(client: TestClient) -> None:
     stats = client.get("/api/stats").json()
 
     assert stats["planned_workouts"] == 3
-    assert (stats["done"], stats["partial"], stats["missed"]) == (1, 1, 1)
+    assert (stats["done"], stats["partial"], stats["unrated"], stats["missed"]) == (1, 1, 0, 1)
     assert stats["actual_duration_s"] == 8 * 325 + 6 * 290
     assert stats["distance_error_pct"] == 12.5  # média de |8/8 - 1| e |6/8 - 1|
     assert stats["pace"] == {"in_range": 1, "fast": 1, "slow": 0}
@@ -224,8 +224,9 @@ def test_treino_no_rolo_avaliado_pela_potencia(client: TestClient) -> None:
     steps = workout["comparison"]["steps"]
     assert [s["actual_avg_power_w"] for s in steps] == [120, 180]
     assert [s["pace_status"] for s in steps] == ["in_range", "slow"]
-    assert workout["comparison"]["distance_ratio"] is None  # só duração: nota só da potência
-    assert workout["comparison"]["adherence_pct"] == 50
+    assert workout["comparison"]["distance_ratio"] is None
+    assert workout["comparison"]["duration_ratio"] == 1  # plano por tempo: volume é a duração
+    assert workout["comparison"]["adherence_pct"] == 75
 
 
 def test_semana_comeca_no_dia_configurado(client: TestClient, settings: Settings) -> None:

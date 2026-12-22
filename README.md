@@ -120,7 +120,7 @@ Zona 5-Zona 6
 O alvo pode ser pace (`min/km` na corrida, `min/100m` na natação), velocidade (`km/h`) ou
 potência (`150-180 W`, ideal no rolo, onde a velocidade é virtual), sobre distância
 (`2.00 km`, `100 m`) ou duração (`1:00:00`). Ao salvar, escolha o esporte (`run`, `bike` ou
-`swim`; padrão `run`). Treinos só por duração não têm nota de distância.
+`swim`; padrão `run`).
 
 ### Esportes
 
@@ -135,13 +135,16 @@ potência (`150-180 W`, ideal no rolo, onde a velocidade é virtual), sobre dist
 
 - Quando a atividade tem uma volta por passo (treino estruturado executado no relógio),
   cada passo é comparado com sua volta. Uma volta extra no final é ignorada.
-- Caso contrário, compara-se o total; o pace médio só é avaliado em treinos com um
-  único passo de corrida (rodagem contínua).
+- Caso contrário, compara-se o total; o alvo médio só é avaliado em treinos com um
+  único passo de esforço (rodagem contínua).
 - Pace dentro da faixa alvo com tolerância de 5 s/km (3 s/100m na natação). Passos de pausa
   não contam.
 - Com alvo em W (ciclismo), vale a potência média com tolerância de 5 W em vez do pace.
-- Aderência = média entre a nota de distância (`1 - |realizado/planejado - 1|`) e a
-  fração de passos no pace alvo. A partir de 80% o treino conta como cumprido.
+- Volume é a distância total ou, se algum passo de esforço é por tempo, a duração total.
+- Aderência = média entre a nota de volume (`1 - |realizado/planejado - 1|`) e a
+  fração de passos no alvo. A partir de 80% o treino conta como cumprido.
+- Volume cumprido sem uma volta por passo: aparece **Intensidade não avaliada**, sem nota, e o
+  treino não entra na média de aderência.
 
 ## Fluxo de trabalho
 

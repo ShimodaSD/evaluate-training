@@ -4,10 +4,13 @@ Regras:
 - Se a atividade tem uma volta (lap) por passo do treino (o padrão quando o
   treino estruturado é executado no relógio Garmin), cada passo é comparado
   com sua volta. Uma volta extra no final (relógio parado depois) é ignorada.
-- Caso contrário, compara-se apenas o total; o pace médio só é avaliado
-  quando o treino tem um único passo de corrida (ex.: rodagem contínua).
-- Aderência (0 a 100) = média entre a nota de distância
-  (1 - |realizado/planejado - 1|) e a fração de passos dentro do pace alvo.
+- Caso contrário, compara-se apenas o total; o alvo médio só é avaliado
+  quando o treino tem um único passo de esforço (ex.: rodagem contínua).
+- Volume: distância total ou, se algum passo de esforço é por tempo, duração total.
+- Aderência (0 a 100) = média entre a nota de volume (1 - |realizado/planejado - 1|)
+  e a fração de passos dentro do alvo.
+- Volume cumprido, mas com alvos que não dá para conferir (sem uma volta por passo):
+  a aderência fica vazia e o status é "unrated", para não aprovar um tiro trotado.
 """
 
 from __future__ import annotations
@@ -109,10 +112,22 @@ def _compare_steps(
     return result
 
 
+def _duration_ratio(duration_s: float, planned: tuple[float, float] | None) -> float | None:
+    """Realizado / planejado; 1 em qualquer ponto da faixa estimada."""
+    if not planned or not planned[0]:
+        return None
+    return duration_s / min(max(duration_s, planned[0]), planned[1])
+
+
 def compare_workout(plan: PlannedWorkoutStructure, activity: ActivityLike) -> WorkoutComparison:
     steps = plan.expanded_steps()
     planned_distance = plan.total_distance_m
-    distance_ratio = activity.distance_m / planned_distance if planned_distance else None
+    efforts = [s for s in steps if not s.is_rest]
+    distance_ratio = duration_ratio = None
+    if any(s.distance_m is None for s in efforts):
+        duration_ratio = _duration_ratio(activity.duration_s, plan.estimated_duration_s)
+    elif planned_distance:
+        distance_ratio = activity.distance_m / planned_distance
     overall_pace = pace_from(activity.distance_m, activity.duration_s)
     tolerance = SPORT_TOLERANCE_S.get(activity.sport, PACE_TOLERANCE_S)
 
@@ -127,23 +142,29 @@ def compare_workout(plan: PlannedWorkoutStructure, activity: ActivityLike) -> Wo
         if evaluated:
             pace_ratio = sum(s.pace_status == "in_range" for s in evaluated) / len(evaluated)
     else:
-        running = [s for s in steps if not s.is_rest]
-        if len(running) == 1:
-            pace_status = _target_status(running[0], overall_pace, activity.avg_power_w, tolerance)
+        if len(efforts) == 1:
+            pace_status = _target_status(efforts[0], overall_pace, activity.avg_power_w, tolerance)
             if pace_status is not None:
                 pace_ratio = 1.0 if pace_status == "in_range" else 0.0
 
-    scores = []
-    if distance_ratio is not None:
-        scores.append(max(0.0, 1 - abs(distance_ratio - 1)))
-    if pace_ratio is not None:
-        scores.append(pace_ratio)
-    adherence = round(100 * sum(scores) / len(scores), 1) if scores else 0.0
+    volume_ratio = distance_ratio if distance_ratio is not None else duration_ratio
+    volume = max(0.0, 1 - abs(volume_ratio - 1)) if volume_ratio is not None else None
+    has_target = any(s.power_min_w is not None or s.pace_min_s_per_km is not None for s in efforts)
+    scores = [s for s in (volume, pace_ratio) if s is not None]
+    adherence = round(100 * sum(scores) / len(scores), 1) if scores else None
+    if pace_ratio is None and has_target and (adherence or 0) >= DONE_THRESHOLD_PCT:
+        adherence = None
+
+    if adherence is None:
+        status = "unrated"
+    else:
+        status = "done" if adherence >= DONE_THRESHOLD_PCT else "partial"
 
     return WorkoutComparison(
         planned_distance_m=planned_distance,
         actual_distance_m=activity.distance_m,
         distance_ratio=round(distance_ratio, 3) if distance_ratio is not None else None,
+        duration_ratio=round(duration_ratio, 3) if duration_ratio is not None else None,
         planned_duration_s=plan.estimated_duration_s,
         actual_duration_s=activity.duration_s,
         actual_pace_s_per_km=overall_pace,
@@ -151,5 +172,5 @@ def compare_workout(plan: PlannedWorkoutStructure, activity: ActivityLike) -> Wo
         pace_in_range_ratio=round(pace_ratio, 3) if pace_ratio is not None else None,
         steps=step_comparisons,
         adherence_pct=adherence,
-        status="done" if adherence >= DONE_THRESHOLD_PCT else "partial",
+        status=status,
     )

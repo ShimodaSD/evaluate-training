@@ -76,6 +76,7 @@ export function weekWithWorkouts(): WeekSummary {
           planned_distance_m: 8000,
           actual_distance_m: 8000,
           distance_ratio: 1,
+          duration_ratio: null,
           actual_pace_s_per_km: 325,
           pace_status: 'in_range',
           pace_in_range_ratio: 1,

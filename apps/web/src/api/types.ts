@@ -1,7 +1,7 @@
 /** Paces vêm sempre em s/km; o esporte só muda a exibição. */
 export type Sport = 'run' | 'bike' | 'swim' | 'other'
 export type PaceStatus = 'in_range' | 'fast' | 'slow'
-export type WorkoutStatus = 'done' | 'partial' | 'missed' | 'planned'
+export type WorkoutStatus = 'done' | 'partial' | 'unrated' | 'missed' | 'planned'
 
 export interface PlannedStep {
   kind: 'step'
@@ -78,11 +78,13 @@ export interface WorkoutComparison {
   planned_distance_m: number
   actual_distance_m: number
   distance_ratio: number | null
+  duration_ratio: number | null
   actual_pace_s_per_km: number | null
   pace_status: PaceStatus | null
   pace_in_range_ratio: number | null
   steps: StepComparison[] | null
-  adherence_pct: number
+  /** null: volume cumprido, intensidade sem como avaliar. */
+  adherence_pct: number | null
   status: WorkoutStatus
 }
 
@@ -129,6 +131,7 @@ export interface TrainingStats {
   planned_workouts: number
   done: number
   partial: number
+  unrated: number
   missed: number
   actual_duration_s: number
   adherence_pct: number | null
