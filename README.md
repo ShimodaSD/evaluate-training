@@ -163,9 +163,8 @@ de novo (`POST /api/garmin/sync?start=AAAA-MM-DD`) ou reenvie os arquivos para c
 
 ## Fluxo de trabalho
 
-O projeto usa **gitflow**: funcionalidades em `feature/*` com PR para `develop`;
-`release/*` e `hotfix/*` levam para `main`. Padrões de código e regras para agentes
-de IA estão em [AGENTS.md](AGENTS.md).
+Crie `feature/*` ou `hotfix/*` a partir da `main` e abra o PR direto para a `main`. Padrões de
+código e regras para agentes de IA estão em [AGENTS.md](AGENTS.md).
 
 ## Integração Garmin
 

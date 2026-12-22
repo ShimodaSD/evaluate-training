@@ -4,13 +4,11 @@ Dashboard de treinos de corrida, ciclismo e natação: compara o treino planejad
 TrainingPeaks) com o realizado (arquivos FIT/GPX/TCX e API Garmin). Monorepo com `apps/api`
 (FastAPI) e `apps/web` (React + Vite). Veja o README para rodar o projeto.
 
-## Fluxo de git (gitflow)
+## Fluxo de git
 
-- `main`: código em produção. Só recebe merges de `release/*` e `hotfix/*`.
-- `develop`: integração. Todo PR de funcionalidade aponta para `develop`.
-- `feature/<nome>`: novas funcionalidades, criadas a partir de `develop`.
-- `release/<versão>`: preparação de versão, de `develop` para `main` (com tag).
-- `hotfix/<nome>`: correção urgente, de `main` para `main` e `develop`.
+- `main`: única branch fixa. Todo PR aponta para `main`.
+- `feature/<nome>`: novas funcionalidades, criadas a partir de `main`.
+- `hotfix/<nome>`: correção urgente, criada a partir de `main`.
 
 ## Padrões de código
 
