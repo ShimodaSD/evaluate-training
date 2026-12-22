@@ -243,7 +243,13 @@ h2 {
 
 .topbar__actions {
   display: flex;
+  flex-wrap: wrap;
   gap: 8px;
+}
+
+.garmin-sync p {
+  margin: 4px 0 0;
+  font-size: 0.85rem;
 }
 
 .week-nav {
@@ -363,6 +369,17 @@ summary:focus-visible {
 
 .hero__context {
   color: var(--text-secondary);
+}
+
+.hero__sports {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 16px;
+  margin: 14px 0 0;
+  padding: 0;
+  list-style: none;
+  color: var(--text-secondary);
+  font-size: 0.9rem;
 }
 
 .progress {
@@ -488,6 +505,7 @@ summary:focus-visible {
   margin: 0;
   padding: 0;
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   gap: 8px;
 }
 
@@ -658,6 +676,8 @@ summary:focus-visible {
 
 .field input,
 .field textarea,
+.field select,
+.today__sport select,
 .day-picker input {
   font: inherit;
   font-weight: 400;
@@ -672,6 +692,8 @@ summary:focus-visible {
 
 .field input:focus-visible,
 .field textarea:focus-visible,
+.field select:focus-visible,
+.today__sport select:focus-visible,
 .day-picker input:focus-visible,
 .link-button:focus-visible {
   outline: 2px solid var(--accent);
