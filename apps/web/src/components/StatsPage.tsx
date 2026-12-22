@@ -52,7 +52,7 @@ export function StatsPage({ onAddPlan }: { onAddPlan: () => void }) {
           {stats.adherence_pct == null ? '—' : `${Math.round(stats.adherence_pct)}%`}
         </p>
         <p className="hero__context">
-          {stats.done + stats.partial} de {stats.planned_workouts} treinos feitos ·{' '}
+          {stats.done + stats.partial + stats.unrated} de {stats.planned_workouts} treinos feitos ·{' '}
           {formatClock(stats.actual_duration_s)} de treino
         </p>
       </section>
@@ -74,6 +74,12 @@ export function StatsPage({ onAddPlan }: { onAddPlan: () => void }) {
             <dd>
               <StatusBadge status="done" /> {stats.done} · <StatusBadge status="partial" />{' '}
               {stats.partial} · <StatusBadge status="missed" /> {stats.missed}
+              {stats.unrated > 0 ? (
+                <>
+                  {' '}
+                  · <StatusBadge status="unrated" /> {stats.unrated}
+                </>
+              ) : null}
             </dd>
           </div>
           <div>
@@ -176,7 +182,13 @@ export function StatsPage({ onAddPlan }: { onAddPlan: () => void }) {
                         ? '—'
                         : `${Math.round(100 * c.pace_in_range_ratio)}%`}
                     </td>
-                    <td>{c ? `${Math.round(c.adherence_pct)}%` : '0%'}</td>
+                    <td>
+                      {!c
+                        ? '0%'
+                        : c.adherence_pct == null
+                          ? '—'
+                          : `${Math.round(c.adherence_pct)}%`}
+                    </td>
                   </tr>
                 )
               })}

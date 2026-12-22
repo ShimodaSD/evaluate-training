@@ -16,6 +16,18 @@ describe('App', () => {
     vi.unstubAllGlobals()
   })
 
+  it('não dá nota quando a intensidade não pode ser avaliada', async () => {
+    const week = weekWithWorkouts()
+    const item = week.days[1].workouts[0]
+    item.status = 'unrated'
+    item.comparison = { ...item.comparison!, adherence_pct: null, status: 'unrated' }
+    mockFetch({ '/api/weeks/': () => jsonResponse(week) })
+    renderWithSWR(<App />)
+
+    expect(await screen.findByText('Intensidade não avaliada')).toBeInTheDocument()
+    expect(screen.queryByText('0%')).not.toBeInTheDocument()
+  })
+
   it('mostra o estado vazio com uma ação única quando não há plano', async () => {
     mockFetch({ '/api/weeks/': () => jsonResponse(emptyWeek()) })
 
@@ -71,6 +83,7 @@ describe('App', () => {
           planned_workouts: 2,
           done: 1,
           partial: 0,
+          unrated: 0,
           missed: 1,
           planned_distance_m: 16000,
           matched_distance_m: 8000,

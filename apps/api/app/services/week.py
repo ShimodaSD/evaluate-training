@@ -76,9 +76,11 @@ def summarize_week(days: list[DaySummary]) -> WeekSummary:
     all_activities = [w.activity for w in all_workouts if w.activity] + [
         a for d in days for a in d.extra_activities
     ]
-    evaluated = [w.comparison.adherence_pct for w in all_workouts if w.comparison] + [
-        0.0 for w in all_workouts if w.status == "missed"
-    ]
+    evaluated = [
+        w.comparison.adherence_pct
+        for w in all_workouts
+        if w.comparison and w.comparison.adherence_pct is not None
+    ] + [0.0 for w in all_workouts if w.status == "missed"]
     return WeekSummary(
         week_start=days[0].date,
         week_end=days[-1].date,

@@ -9,7 +9,7 @@ from app.schemas.activity import ActivityOut, Sport
 from app.schemas.plan import PlannedWorkoutOut
 
 PaceStatus = Literal["in_range", "fast", "slow"]
-WorkoutStatus = Literal["done", "partial", "missed", "planned"]
+WorkoutStatus = Literal["done", "partial", "unrated", "missed", "planned"]
 
 
 class StepComparison(BaseModel):
@@ -35,14 +35,17 @@ class StepComparison(BaseModel):
 class WorkoutComparison(BaseModel):
     planned_distance_m: float
     actual_distance_m: float
+    # Só um dos dois: distância, ou duração quando o plano é por tempo.
     distance_ratio: float | None
+    duration_ratio: float | None
     planned_duration_s: tuple[float, float] | None
     actual_duration_s: float
     actual_pace_s_per_km: float | None
     pace_status: PaceStatus | None
     pace_in_range_ratio: float | None
     steps: list[StepComparison] | None
-    adherence_pct: float
+    # None quando o volume foi cumprido mas não dá para avaliar a intensidade (status unrated).
+    adherence_pct: float | None
     status: WorkoutStatus
 
 
@@ -96,6 +99,7 @@ class TrainingStats(BaseModel):
     planned_workouts: int
     done: int
     partial: int
+    unrated: int
     missed: int
     actual_duration_s: float
     adherence_pct: float | None

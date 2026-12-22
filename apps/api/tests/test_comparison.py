@@ -103,3 +103,60 @@ def test_natacao_tolera_3s_por_100m() -> None:
 
     assert compare_workout(plan, _activity([(1000, 1120)], "swim")).pace_status == "in_range"
     assert compare_workout(plan, _activity([(1000, 1140)], "swim")).pace_status == "slow"
+
+
+VO2 = (
+    "1. Aquecimento\n2.00 km @ 05:44-06:23 min/km\n"
+    "2. Repeat 5 times\n"
+    "   1. Tiro\n1.00 km @ 04:08-04:15 min/km\n"
+    "   2. Pausa — Passiva\n2:30 @ 00:00 min/km\n"
+    "3. Desaquecimento\n2.00 km @ 05:44-06:23 min/km"
+)
+BIKE_Z2 = "1. Endurance\n1:00:00 @ 110-130 W"
+
+
+def _ride(duration_s: float, laps: int = 1) -> ParsedActivity:
+    ride = _activity([(5000, duration_s / laps)] * laps, "bike")
+    ride.avg_power_w = 120
+    return ride
+
+
+def test_tiros_sem_volta_por_passo_nao_recebem_nota() -> None:
+    result = compare_workout(parse_workout(VO2), _activity([(1000, 360)] * 9))
+
+    assert (result.adherence_pct, result.status) == (None, "unrated")
+
+
+def test_volume_baixo_e_parcial_mesmo_sem_avaliar_intensidade() -> None:
+    result = compare_workout(parse_workout(VO2), _activity([(1000, 360)] * 4))
+
+    assert result.adherence_pct == pytest.approx(44.4)
+    assert result.status == "partial"
+
+
+def test_plano_por_tempo_cobra_a_duracao() -> None:
+    plan = parse_workout(BIKE_Z2)
+
+    curto = compare_workout(plan, _ride(600))
+    completo = compare_workout(plan, _ride(3600))
+
+    assert (curto.adherence_pct, curto.status) == (58.3, "partial")  # (17% + 100%) / 2
+    assert (completo.adherence_pct, completo.status) == (100, "done")
+
+
+def test_bike_completa_com_voltas_automaticas_nao_zera() -> None:
+    plan = parse_workout("1. Aquecimento\n10:00 @ 90-110 W\n2. Endurance\n50:00 @ 110-130 W")
+
+    result = compare_workout(plan, _ride(3600, laps=5))
+
+    assert result.duration_ratio == 1
+    assert (result.adherence_pct, result.status) == (None, "unrated")
+
+
+def test_plano_misto_usa_duracao_e_nao_a_distancia_parcial() -> None:
+    plan = parse_workout("1. Aquecimento\n2.00 km @ 06:00 min/km\n2. Tempo\n30:00 @ 05:00 min/km")
+
+    result = compare_workout(plan, _activity([(2000, 720), (6000, 1800)]))
+
+    assert (result.distance_ratio, result.duration_ratio) == (None, 1)
+    assert result.adherence_pct == 100

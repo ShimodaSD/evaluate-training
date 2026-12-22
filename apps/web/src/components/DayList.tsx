@@ -33,11 +33,18 @@ function WorkoutItem({ item, onDelete }: { item: PlannedVsDone; onDelete: (id: n
               ? `${formatKm(activity.distance_m)} · ${formatPace(activity.pace_s_per_km, activity.sport)}${activity.avg_power_w != null ? ` · ${formatPower(activity.avg_power_w)}` : ''}`
               : formatPlanned(planned)}
           </span>
-          {comparison ? (
+          {comparison?.adherence_pct != null ? (
             <span className="workout__score">{Math.round(comparison.adherence_pct)}%</span>
           ) : null}
         </summary>
         <div className="workout__body">
+          {item.status === 'unrated' ? (
+            <p className="muted">
+              Você cumpriu o volume, mas a gravação não tem os dados para conferir a intensidade:
+              uma volta por passo do treino e, na bike, a potência. Este treino não entra na
+              aderência.
+            </p>
+          ) : null}
           {comparison?.steps ? (
             <StepTable steps={comparison.steps} sport={planned.sport} />
           ) : (

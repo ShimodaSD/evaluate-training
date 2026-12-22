@@ -36,11 +36,14 @@ def build_stats(db: Session, start_weekday: int = 0, today: dt.date | None = Non
         if status is not None
     )
 
-    scores = [c.adherence_pct for c in compared] + [0.0 for w in past if w.status == "missed"]
+    scores = [c.adherence_pct for c in compared if c.adherence_pct is not None] + [
+        0.0 for w in past if w.status == "missed"
+    ]
     return TrainingStats(
         planned_workouts=len(past),
         done=sum(w.status == "done" for w in past),
         partial=sum(w.status == "partial" for w in past),
+        unrated=sum(w.status == "unrated" for w in past),
         missed=sum(w.status == "missed" for w in past),
         actual_duration_s=sum(w.actual_duration_s for w in weeks),
         adherence_pct=round(sum(scores) / len(scores), 1) if scores else None,
