@@ -37,6 +37,8 @@ class Activity(Base):
     avg_hr: Mapped[float | None] = mapped_column(Float)
     max_hr: Mapped[float | None] = mapped_column(Float)
     avg_power_w: Mapped[float | None] = mapped_column(Float)
+    # Segundos em cada watt (média móvel de 30 s); {} = FIT sem potência, None = ainda não lido.
+    power_seconds: Mapped[dict[str, float] | None] = mapped_column(JSON(none_as_null=True))
     sport: Mapped[str] = mapped_column(String(50), default="run", server_default="run")
     laps: Mapped[list] = mapped_column(JSON, default=list)
     created_at: Mapped[dt.datetime] = mapped_column(

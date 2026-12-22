@@ -5,12 +5,14 @@ import zipfile
 import httpx
 import pytest
 from fastapi.testclient import TestClient
+from sqlalchemy.orm import Session
 
 from app.api.routes import garmin as garmin_route
 from app.core.config import Settings, get_settings
 from app.integrations.garmin import client as garmin_client
 from app.integrations.garmin.client import GarminClient
-from tests.factories import build_fit
+from app.models import Activity
+from tests.factories import Sport, build_fit
 
 BASE = "https://garmin.test"
 START = dt.datetime(2026, 11, 17, 9, 0, tzinfo=dt.UTC)
@@ -155,6 +157,25 @@ def test_sync_importa_e_nao_duplica(
 
     second = client.post("/api/garmin/sync", params={"start": "2026-11-16", "end": "2026-11-22"})
     assert second.json()["skipped"] == ["Rodagem"]
+
+
+def test_sync_completa_a_potencia_de_pedal_ja_importado(
+    client: TestClient, db: Session, garmin_settings: Settings, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    ride = build_fit(START, [(9000, 900, 130)], sport=Sport.CYCLING, records=[120] * 900)
+    fake = FakeGarmin([{"activityId": 5, "activityName": "Rolo"}], {5: _zip("5.fit", ride)})
+    _patch_transport(monkeypatch, fake)
+    client.post("/api/garmin/sync")
+    db.query(Activity).one().power_seconds = None  # importado antes de o app ler a potência
+    db.commit()
+
+    for _ in range(2):
+        assert client.post("/api/garmin/sync").json()["skipped"] == ["Rolo"]
+
+    db.expire_all()
+    assert db.query(Activity).one().power_seconds == {"120": 899}
+    downloads = [r for r in fake.requests if "/download-service/" in r.url.path]
+    assert len(downloads) == 2  # completo, não baixa de novo
 
 
 def test_sync_ignora_corrida_ja_enviada_por_arquivo(

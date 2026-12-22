@@ -3,7 +3,7 @@ from __future__ import annotations
 import datetime as dt
 from typing import Literal
 
-from pydantic import BaseModel, ConfigDict, computed_field
+from pydantic import BaseModel, ConfigDict, Field, computed_field
 
 # Pace sempre em s/km; o esporte só muda a exibição (km/h no ciclismo, /100 m na natação).
 Sport = Literal["run", "bike", "swim", "other"]
@@ -39,6 +39,7 @@ class ParsedActivity(BaseModel):
     avg_hr: float | None = None
     max_hr: float | None = None
     avg_power_w: float | None = None
+    power_seconds: dict[int, float] | None = None
     sport: str | None = None
     laps: list[Lap] = []
 
@@ -61,6 +62,7 @@ class ActivityOut(BaseModel):
     avg_hr: float | None
     max_hr: float | None
     avg_power_w: float | None
+    power_seconds: dict[int, float] | None = Field(exclude=True)
     sport: Sport
     laps: list[Lap]
 

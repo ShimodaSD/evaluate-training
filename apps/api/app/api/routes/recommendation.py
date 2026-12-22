@@ -26,7 +26,7 @@ def today_recommendation(
     today = dt.datetime.now(ZoneInfo(settings.timezone)).date()
     try:
         stats, unavailable = collect_garmin_stats(db, lambda: garmin_client(settings), today)
-        week = build_week_summary(db, today, settings.week_start_weekday)
+        week = build_week_summary(db, today, settings.week_start_weekday, z2=settings.bike_z2)
         result = recommend_today(client, settings.anthropic_model, today, sport, stats, week)
     except (GarminError, LLMError) as exc:
         raise HTTPException(status.HTTP_502_BAD_GATEWAY, str(exc)) from exc

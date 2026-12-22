@@ -110,6 +110,34 @@ export interface SportTotals {
   completed_workouts: number
 }
 
+export interface WeekGoals {
+  /** null sem pedais na semana ou sem a faixa de Z2 no .env. */
+  bike: {
+    z2_min_w: number
+    z2_max_w: number
+    in_s: number
+    above_s: number
+    below_s: number
+    unmeasured_s: number
+  } | null
+  easy_runs: {
+    count: number
+    distance_m: number
+    duration_s: number
+    pace_s_per_km: number | null
+    avg_hr: number | null
+  } | null
+  hard_runs: {
+    count: number
+    unmeasured: number
+    reps: number
+    reps_in_range: number
+    reps_fast: number
+    reps_slow: number
+    rep_pace_s_per_km: number | null
+  } | null
+}
+
 export interface WeekSummary {
   week_start: string
   week_end: string
@@ -118,6 +146,7 @@ export interface WeekSummary {
   adherence_pct: number | null
   actual_duration_s: number
   sports: SportTotals[]
+  goals: WeekGoals
   days: DaySummary[]
 }
 

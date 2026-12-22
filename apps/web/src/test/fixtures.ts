@@ -41,6 +41,7 @@ export function emptyWeek(): WeekSummary {
     adherence_pct: null,
     actual_duration_s: 0,
     sports: [],
+    goals: { bike: null, easy_runs: null, hard_runs: null },
     days: Array.from({ length: 7 }, (_, i) => ({
       date: addDays(WEEK_START, i),
       workouts: [],

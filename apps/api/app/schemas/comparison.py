@@ -71,6 +71,44 @@ class SportTotals(BaseModel):
     completed_workouts: int
 
 
+class BikeGoal(BaseModel):
+    """Objetivo da bike: ficar em Z2. Tempos em segundos."""
+
+    z2_min_w: int
+    z2_max_w: int
+    in_s: float
+    above_s: float
+    below_s: float
+    # Pedais sem potência segundo a segundo.
+    unmeasured_s: float
+
+
+class EasyRuns(BaseModel):
+    count: int
+    distance_m: float
+    duration_s: float
+    pace_s_per_km: float | None
+    avg_hr: float | None
+
+
+class HardRuns(BaseModel):
+    count: int
+    # Treinos sem uma volta por passo: nenhum trecho pôde ser conferido.
+    unmeasured: int
+    # Só os trechos fortes com alvo e uma volta própria.
+    reps: int
+    reps_in_range: int
+    reps_fast: int
+    reps_slow: int
+    rep_pace_s_per_km: float | None
+
+
+class WeekGoals(BaseModel):
+    bike: BikeGoal | None
+    easy_runs: EasyRuns | None
+    hard_runs: HardRuns | None
+
+
 class WeekSummary(BaseModel):
     week_start: dt.date
     week_end: dt.date
@@ -80,6 +118,7 @@ class WeekSummary(BaseModel):
     # Carga combinada: tempo é a única medida que soma corrida, ciclismo e natação.
     actual_duration_s: float
     sports: list[SportTotals]
+    goals: WeekGoals
     days: list[DaySummary]
 
 
