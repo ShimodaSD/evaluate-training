@@ -14,6 +14,8 @@ calculada: distâncias em metros, paces em segundos por km, tempos em segundos e
 disponível, a comparação volta a volta de cada passo do treino (pace_status: in_range, fast ou
 slow). O campo sport diz o esporte (run, bike, swim, other) e "sports" traz os totais da semana
 por esporte; actual_duration_s é a carga total da semana em tempo.
+O campo "goals" mede a semana pelos objetivos: segundos de bike dentro, acima e abaixo da Z2
+(null sem a faixa configurada), rodagens (easy_runs) e tiros (hard_runs, só os trechos fortes).
 Status "unrated" quer dizer volume cumprido sem dados para conferir a intensidade: não diga que o
 alvo foi atingido.
 

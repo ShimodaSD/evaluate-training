@@ -26,6 +26,9 @@ export function formatKm(meters: number): string {
   return `${km.toLocaleString('pt-BR', { maximumFractionDigits: km < 10 ? 2 : 1 })} km`
 }
 
+export const formatPct = (part: number, total: number) =>
+  `${total ? Math.round((100 * part) / total) : 0}%`
+
 export function formatClock(totalSeconds: number): string {
   const s = Math.round(totalSeconds)
   const h = Math.floor(s / 3600)

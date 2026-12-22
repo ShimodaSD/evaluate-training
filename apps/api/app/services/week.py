@@ -13,6 +13,7 @@ from app.schemas.comparison import DaySummary, PlannedVsDone, SportTotals, WeekS
 from app.schemas.plan import PlannedWorkoutOut, PlannedWorkoutStructure
 from app.services.activities import list_activities
 from app.services.comparison import compare_workout
+from app.services.goals import build_goals
 from app.services.planned_workouts import list_planned_workouts
 
 
@@ -71,7 +72,7 @@ def build_days(db: Session, start: dt.date, end: dt.date, today: dt.date) -> lis
     return days
 
 
-def summarize_week(days: list[DaySummary]) -> WeekSummary:
+def summarize_week(days: list[DaySummary], z2: tuple[int, int] | None = None) -> WeekSummary:
     all_workouts = [w for d in days for w in d.workouts]
     all_activities = [w.activity for w in all_workouts if w.activity] + [
         a for d in days for a in d.extra_activities
@@ -89,15 +90,20 @@ def summarize_week(days: list[DaySummary]) -> WeekSummary:
         adherence_pct=round(sum(evaluated) / len(evaluated), 1) if evaluated else None,
         actual_duration_s=sum(a.duration_s for a in all_activities),
         sports=_sport_totals(all_workouts, all_activities),
+        goals=build_goals(all_workouts, all_activities, z2),
         days=days,
     )
 
 
 def build_week_summary(
-    db: Session, day: dt.date, start_weekday: int = 0, today: dt.date | None = None
+    db: Session,
+    day: dt.date,
+    start_weekday: int = 0,
+    today: dt.date | None = None,
+    z2: tuple[int, int] | None = None,
 ) -> WeekSummary:
     start, end = week_bounds(day, start_weekday)
-    return summarize_week(build_days(db, start, end, today or dt.date.today()))
+    return summarize_week(build_days(db, start, end, today or dt.date.today()), z2)
 
 
 def _sport_totals(

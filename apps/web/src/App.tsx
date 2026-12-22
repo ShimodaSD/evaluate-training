@@ -9,6 +9,7 @@ import { Dialog } from './components/Dialog'
 import { DistanceChart } from './components/DistanceChart'
 import { EmptyWeek } from './components/EmptyWeek'
 import { GarminSync } from './components/GarminSync'
+import { GoalsCard } from './components/GoalsCard'
 import { HealthPage } from './components/HealthPage'
 import { NextAction } from './components/NextAction'
 import { PlanForm } from './components/PlanForm'
@@ -171,6 +172,7 @@ function App() {
             <div className="grid">
               <AdherenceHero week={week} />
               <NextAction week={week} today={today} onUpload={() => setPanel('upload')} />
+              <GoalsCard week={week} />
               <TodayCard />
               <CoachCard key={week.week_start} day={week.week_start} />
               <DistanceChart days={week.days} />

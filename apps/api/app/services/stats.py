@@ -8,20 +8,29 @@ from collections import Counter
 from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
-from app.models import PlannedWorkout
+from app.models import Activity, PlannedWorkout
 from app.schemas.comparison import PaceCounts, TrainingStats
 from app.services.week import build_days, summarize_week, week_bounds
 
 
-def build_stats(db: Session, start_weekday: int = 0, today: dt.date | None = None) -> TrainingStats:
+def build_stats(
+    db: Session,
+    start_weekday: int = 0,
+    today: dt.date | None = None,
+    z2: tuple[int, int] | None = None,
+) -> TrainingStats:
     today = today or dt.date.today()
-    first = db.scalar(select(func.min(PlannedWorkout.scheduled_date)))
+    firsts = (
+        db.scalar(select(func.min(PlannedWorkout.scheduled_date))),
+        db.scalar(select(func.min(Activity.activity_date))),
+    )
+    first = min((d for d in firsts if d is not None), default=None)
     weeks = []
     if first is not None and first <= today:
         start, _ = week_bounds(first, start_weekday)
         _, end = week_bounds(today, start_weekday)
         days = build_days(db, start, end, today)
-        weeks = [summarize_week(days[i : i + 7]) for i in range(0, len(days), 7)]
+        weeks = [summarize_week(days[i : i + 7], z2) for i in range(0, len(days), 7)]
 
     # Treinos ainda por vir não entram na precisão.
     past = [w for week in weeks for d in week.days for w in d.workouts if w.status != "planned"]

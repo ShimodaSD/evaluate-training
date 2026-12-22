@@ -1,7 +1,15 @@
 import useSWR from 'swr'
 import { fetcher, statsKey } from '../api/client'
 import type { TrainingStats } from '../api/types'
-import { SPORT_LABEL, formatClock, formatKm, formatPlanned, formatShortDate } from '../lib/format'
+import {
+  SPORT_LABEL,
+  formatClock,
+  formatKm,
+  formatPace,
+  formatPct,
+  formatPlanned,
+  formatShortDate,
+} from '../lib/format'
 import { PaceLabel } from './PaceLabel'
 import { EmptyWeek } from './EmptyWeek'
 import { StatusBadge } from './StatusBadge'
@@ -11,6 +19,8 @@ const pct = (part: number, total: number) => (total ? Math.round((100 * part) / 
 /** O maior ponto fraco do histórico vira uma orientação única. */
 function advice(stats: TrainingStats): string {
   const paceTotal = stats.pace.in_range + stats.pace.fast + stats.pace.slow
+  if (stats.planned_workouts === 0)
+    return 'Cole os treinos do TrainingPeaks para comparar o plano com o que você fez.'
   if (pct(stats.missed, stats.planned_workouts) >= 25)
     return `Você deixou de fazer ${stats.missed} de ${stats.planned_workouts} treinos. Consistência vem antes de precisão: encaixe os treinos da semana primeiro.`
   if (pct(stats.pace.fast, paceTotal) >= 30)
@@ -32,7 +42,7 @@ export function StatsPage({ onAddPlan }: { onAddPlan: () => void }) {
       </p>
     )
   if (isLoading || !stats) return <p role="status">Carregando...</p>
-  if (stats.planned_workouts === 0) return <EmptyWeek onAddPlan={onAddPlan} />
+  if (stats.weeks.length === 0) return <EmptyWeek onAddPlan={onAddPlan} />
 
   const paceTotal = stats.pace.in_range + stats.pace.fast + stats.pace.slow
   const weeks = stats.weeks.filter((w) => w.planned_workouts > 0 || w.actual_duration_s > 0)
@@ -132,6 +142,56 @@ export function StatsPage({ onAddPlan }: { onAddPlan: () => void }) {
                   <td>{w.adherence_pct == null ? '—' : `${Math.round(w.adherence_pct)}%`}</td>
                 </tr>
               ))}
+            </tbody>
+          </table>
+        </div>
+      </section>
+
+      <section className="card" aria-labelledby="goals-title">
+        <h2 id="goals-title" className="card__label">
+          Evolução por objetivo
+        </h2>
+        <div
+          className="table-wrap"
+          tabIndex={0}
+          role="region"
+          aria-label="Tabela de evolução por objetivo"
+        >
+          <table className="steps">
+            <thead>
+              <tr>
+                <th>Semana</th>
+                <th>Bike em Z2</th>
+                <th>Bike acima da Z2</th>
+                <th>Rodagens</th>
+                <th>Tiros no alvo</th>
+              </tr>
+            </thead>
+            <tbody>
+              {weeks.map(({ week_start, goals: { bike, easy_runs: easy, hard_runs: hard } }) => {
+                const ridden = bike ? bike.in_s + bike.above_s + bike.below_s : 0
+                return (
+                  <tr key={week_start}>
+                    <td>{formatShortDate(week_start)}</td>
+                    <td>
+                      {bike && ridden > 0
+                        ? `${formatClock(bike.in_s)} (${formatPct(bike.in_s, ridden)})`
+                        : '—'}
+                    </td>
+                    <td>{bike && ridden > 0 ? formatClock(bike.above_s) : '—'}</td>
+                    <td>
+                      {easy
+                        ? `${formatPace(easy.pace_s_per_km)}${easy.avg_hr != null ? ` · FC ${Math.round(easy.avg_hr)}` : ''}`
+                        : '—'}
+                    </td>
+                    <td>
+                      {hard && hard.reps > 0
+                        ? `${hard.reps_in_range} de ${hard.reps} · ${formatPace(hard.rep_pace_s_per_km)}`
+                        : '—'}
+                    </td>
+                  </tr>
+                )
+              })}
             </tbody>
           </table>
         </div>

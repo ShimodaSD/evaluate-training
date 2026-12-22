@@ -146,6 +146,21 @@ potência (`150-180 W`, ideal no rolo, onde a velocidade é virtual), sobre dist
 - Volume cumprido sem uma volta por passo: aparece **Intensidade não avaliada**, sem nota, e o
   treino não entra na média de aderência.
 
+### Como os objetivos são medidos
+
+O card **Objetivos da semana** e a tabela **Evolução por objetivo** (Estatísticas) medem cada
+esporte pelo que ele deve entregar:
+
+- **Bike, ficar em Z2:** tempo dentro, acima e abaixo da sua faixa, definida no `.env` em
+  `BIKE_Z2_MIN_W` e `BIKE_Z2_MAX_W`. Usa a potência segundo a segundo do FIT em média móvel de
+  30 s; pausas não contam. Mudar a faixa recalcula o histórico.
+- **Corrida, base aeróbica:** pace e FC médios das rodagens.
+- **Corrida, tiros e ritmo:** trechos fortes no pace alvo. É treino de qualidade o plano com
+  repetições, zona 4 ou mais, ou ritmos mais de 10% diferentes. Corrida sem plano fica de fora.
+
+Pedais importados antes desta versão não têm a potência segundo a segundo. Sincronize o período
+de novo (`POST /api/garmin/sync?start=AAAA-MM-DD`) ou reenvie os arquivos para completá-los.
+
 ## Fluxo de trabalho
 
 O projeto usa **gitflow**: funcionalidades em `feature/*` com PR para `develop`;

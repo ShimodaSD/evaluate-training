@@ -7,6 +7,7 @@ import datetime as dt
 from fit_tool.fit_file_builder import FitFileBuilder
 from fit_tool.profile.messages.file_id_message import FileIdMessage
 from fit_tool.profile.messages.lap_message import LapMessage
+from fit_tool.profile.messages.record_message import RecordMessage
 from fit_tool.profile.messages.session_message import SessionMessage
 from fit_tool.profile.profile_type import FileType, Manufacturer, Sport
 
@@ -22,8 +23,9 @@ def build_fit(
     include_session: bool = True,
     sport: Sport = Sport.RUNNING,
     powers: list[int] | None = None,
+    records: list[int] | None = None,
 ) -> bytes:
-    """Cria um FIT com as voltas (distância m, tempo s, FC média)."""
+    """Cria um FIT com as voltas (distância m, tempo s, FC média) e a potência por segundo."""
     file_id = FileIdMessage()
     file_id.type = FileType.ACTIVITY
     file_id.manufacturer = Manufacturer.DEVELOPMENT.value
@@ -33,6 +35,12 @@ def build_fit(
 
     builder = FitFileBuilder(auto_define=True)
     builder.add(file_id)
+
+    for second, watts in enumerate(records or []):
+        record = RecordMessage()
+        record.timestamp = _ms(start + dt.timedelta(seconds=second))
+        record.power = watts
+        builder.add(record)
 
     cursor = start
     for index, (distance, duration, hr) in enumerate(laps):

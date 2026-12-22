@@ -6,6 +6,8 @@ import datetime as dt
 import io
 import math
 import xml.etree.ElementTree as ET
+from collections import defaultdict, deque
+from itertools import pairwise
 from pathlib import PurePath
 
 import fitdecode
@@ -47,14 +49,40 @@ def _aware(value: dt.datetime | None) -> dt.datetime | None:
 
 # --------------------------------------------------------------------- FIT
 
+POWER_WINDOW_S = 30  # alisa picos de um segundo, que não são mudança de zona
+MAX_RECORD_GAP_S = 10  # intervalo maior entre registros é pausa, não pedal
+
 
 def _field(frame: fitdecode.FitDataMessage, name: str):
     return frame.get_value(name, fallback=None)
 
 
+def _power_seconds(samples: list[tuple[dt.datetime, float]]) -> dict[int, float]:
+    """Segundos em cada watt, pela média móvel de 30 s. Pausas não contam nem entram na média."""
+    seconds: dict[int, float] = defaultdict(float)
+    window: deque[tuple[float, float]] = deque()  # (duração, potência)
+    total_s = energy = 0.0
+    for (start, power), (end, _) in pairwise(samples):
+        step = (end - start).total_seconds()
+        if not 0 < step <= MAX_RECORD_GAP_S:
+            window.clear()
+            total_s = energy = 0.0
+            continue
+        window.append((step, power))
+        total_s += step
+        energy += step * power
+        while total_s - window[0][0] >= POWER_WINDOW_S:
+            old_step, old_power = window.popleft()
+            total_s -= old_step
+            energy -= old_step * old_power
+        seconds[round(energy / total_s)] += step
+    return dict(seconds)
+
+
 def parse_fit(content: bytes) -> ParsedActivity:
     session: dict | None = None
     laps: list[Lap] = []
+    powers: list[tuple[dt.datetime, float]] = []
 
     with fitdecode.FitReader(io.BytesIO(content)) as reader:
         for frame in reader:
@@ -75,6 +103,10 @@ def parse_fit(content: bytes) -> ParsedActivity:
                         avg_power_w=_field(frame, "avg_power"),
                     )
                 )
+            elif frame.name == "record":
+                time, power = _field(frame, "timestamp"), _field(frame, "power")
+                if time is not None and power is not None:
+                    powers.append((time, float(power)))
             elif frame.name == "session" and session is None:
                 session = {
                     "start_time": _aware(_field(frame, "start_time")),
@@ -109,6 +141,7 @@ def parse_fit(content: bytes) -> ParsedActivity:
         avg_hr=session["avg_hr"],
         max_hr=session["max_hr"],
         avg_power_w=session["avg_power_w"],
+        power_seconds=_power_seconds(powers),
         sport=str(session["sport"]) if session["sport"] is not None else None,
         laps=laps,
     )

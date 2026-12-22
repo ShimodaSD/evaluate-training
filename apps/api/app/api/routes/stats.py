@@ -10,4 +10,4 @@ router = APIRouter(prefix="/stats", tags=["estatísticas"])
 @router.get("", response_model=TrainingStats)
 def training_stats(db: DbSession, settings: AppSettings) -> TrainingStats:
     """Aderência e precisão (distância e pace) de todo o histórico, semana a semana."""
-    return build_stats(db, settings.week_start_weekday)
+    return build_stats(db, settings.week_start_weekday, z2=settings.bike_z2)

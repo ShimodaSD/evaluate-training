@@ -14,7 +14,7 @@ router = APIRouter(prefix="/weeks", tags=["resumo semanal"])
 @router.get("/{day}", response_model=WeekSummary)
 def week_summary(day: dt.date, db: DbSession, settings: AppSettings) -> WeekSummary:
     """Planejado x realizado da semana de treino (início em WEEK_START_WEEKDAY) que contém o dia."""
-    return build_week_summary(db, day, settings.week_start_weekday)
+    return build_week_summary(db, day, settings.week_start_weekday, z2=settings.bike_z2)
 
 
 @router.post("/{day}/analysis", response_model=WeekAnalysis)
@@ -25,7 +25,7 @@ def week_analysis(
     client: LLMClient,
 ) -> WeekAnalysis:
     """Avaliação da semana escrita pela IA a partir do planejado x realizado."""
-    week = build_week_summary(db, day, settings.week_start_weekday)
+    week = build_week_summary(db, day, settings.week_start_weekday, z2=settings.bike_z2)
     if not week.sports:
         raise HTTPException(status.HTTP_400_BAD_REQUEST, "Não há treinos nesta semana")
     try:
