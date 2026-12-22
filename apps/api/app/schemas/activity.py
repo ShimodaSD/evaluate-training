@@ -40,6 +40,8 @@ class ParsedActivity(BaseModel):
     max_hr: float | None = None
     avg_power_w: float | None = None
     power_seconds: dict[int, float] | None = None
+    hr_power_blocks: list[tuple[int, float, float]] | None = None
+    best_efforts: dict[int, tuple[float, float | None]] | None = None
     sport: str | None = None
     laps: list[Lap] = []
 

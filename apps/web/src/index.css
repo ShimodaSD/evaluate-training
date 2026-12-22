@@ -171,11 +171,11 @@ h2 {
   }
 
   .sidebar__nav {
-    flex-direction: row;
+    display: grid;
+    grid-template-columns: 1fr 1fr;
   }
 
   .sidebar__nav .button {
-    flex: 1;
     justify-content: center;
     padding: 8px 6px;
   }
@@ -667,11 +667,32 @@ summary:focus-visible {
   gap: 16px;
 }
 
+/* Poucos campos e o botão na mesma linha, quando cabem. */
+.form--inline {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: end;
+  margin-block-start: 16px;
+}
+
+.form--inline .field {
+  flex: 1 1 110px;
+}
+
+.form--inline p {
+  flex-basis: 100%;
+  margin: 0;
+}
+
 .field {
   display: grid;
   gap: 6px;
   font-weight: 600;
   font-size: 0.9rem;
+}
+
+.field input {
+  min-inline-size: 0;
 }
 
 .field input,

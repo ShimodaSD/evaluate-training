@@ -57,9 +57,9 @@ describe('GoalsCard', () => {
     expect(screen.getByText('rápido: 1')).toBeInTheDocument()
   })
 
-  it('explica o que configurar quando falta a faixa de Z2', () => {
+  it('diz onde confirmar a faixa quando falta a faixa de Z2', () => {
     render(<GoalsCard week={bikeWeek()} />)
 
-    expect(screen.getByText(/BIKE_Z2_MIN_W/)).toBeInTheDocument()
+    expect(screen.getByText(/Confirme sua faixa de Zona 2 em Evolução/)).toBeInTheDocument()
   })
 })

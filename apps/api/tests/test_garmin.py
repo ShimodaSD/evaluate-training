@@ -166,7 +166,9 @@ def test_sync_completa_a_potencia_de_pedal_ja_importado(
     fake = FakeGarmin([{"activityId": 5, "activityName": "Rolo"}], {5: _zip("5.fit", ride)})
     _patch_transport(monkeypatch, fake)
     client.post("/api/garmin/sync")
-    db.query(Activity).one().power_seconds = None  # importado antes de o app ler a potência
+    ride_row = db.query(Activity).one()
+    # Importado antes de o app ler os dados segundo a segundo.
+    ride_row.power_seconds = ride_row.hr_power_blocks = ride_row.best_efforts = None
     db.commit()
 
     for _ in range(2):
@@ -174,6 +176,7 @@ def test_sync_completa_a_potencia_de_pedal_ja_importado(
 
     db.expire_all()
     assert db.query(Activity).one().power_seconds == {"120": 899}
+    assert db.query(Activity).one().best_efforts == {}
     downloads = [r for r in fake.requests if "/download-service/" in r.url.path]
     assert len(downloads) == 2  # completo, não baixa de novo
 

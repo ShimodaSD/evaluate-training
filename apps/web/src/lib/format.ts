@@ -1,5 +1,5 @@
 /** Formatação de distâncias, paces e datas para exibição em pt-BR. */
-import type { PaceStatus, PlannedWorkout, Sport } from '../api/types'
+import type { PaceStatus, PlannedWorkout, RaceDistance, Sport } from '../api/types'
 
 export const PACE_LABEL: Record<PaceStatus, string> = {
   in_range: 'no alvo',
@@ -21,6 +21,13 @@ export const SPORT_LABEL: Record<Sport, string> = {
   other: 'Outro',
 }
 
+export const RACE_LABEL: Record<RaceDistance, string> = {
+  5000: '5 km',
+  10000: '10 km',
+  21097: 'Meia maratona',
+  42195: 'Maratona',
+}
+
 export function formatKm(meters: number): string {
   const km = meters / 1000
   return `${km.toLocaleString('pt-BR', { maximumFractionDigits: km < 10 ? 2 : 1 })} km`
@@ -35,6 +42,12 @@ export function formatClock(totalSeconds: number): string {
   const m = Math.floor((s % 3600) / 60)
   const sec = String(s % 60).padStart(2, '0')
   return h > 0 ? `${h}:${String(m).padStart(2, '0')}:${sec}` : `${m}:${sec}`
+}
+
+/** "1:45:00" ou "48:30" em segundos; null se não for um tempo. */
+export function parseClock(text: string): number | null {
+  if (!/^(\d{1,2}:)?[0-5]?\d:[0-5]\d$/.test(text.trim())) return null
+  return text.split(':').reduce((total, part) => total * 60 + Number(part), 0)
 }
 
 const speed = (secondsPerKm: number) =>

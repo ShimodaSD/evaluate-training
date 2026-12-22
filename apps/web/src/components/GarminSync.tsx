@@ -4,8 +4,15 @@ import type { UploadResult } from '../api/types'
 import { SyncIcon } from '../icons/src/icons/sync'
 import { CheckCircleIcon } from '../icons/src/icons/check-circle'
 
-/** Botão do topo: importa as atividades dos últimos 7 dias do Garmin Connect. */
-export function GarminSync({ onSynced }: { onSynced: () => void }) {
+interface Props {
+  onSynced: () => void
+  /** Início do período (AAAA-MM-DD); sem ele, os últimos 7 dias. */
+  start?: string
+  label?: string
+}
+
+/** Importa as atividades do Garmin Connect. */
+export function GarminSync({ onSynced, start, label = 'Sincronizar Garmin' }: Props) {
   const [result, setResult] = useState<UploadResult | null>(null)
   const [error, setError] = useState<string | null>(null)
   const [syncing, setSyncing] = useState(false)
@@ -15,7 +22,7 @@ export function GarminSync({ onSynced }: { onSynced: () => void }) {
     setError(null)
     setResult(null)
     try {
-      setResult(await syncGarmin())
+      setResult(await syncGarmin(start))
       onSynced()
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Falha na sincronização')
@@ -34,7 +41,7 @@ export function GarminSync({ onSynced }: { onSynced: () => void }) {
         onClick={handleSync}
       >
         <SyncIcon size={18} />
-        {syncing ? 'Sincronizando...' : 'Sincronizar Garmin'}
+        {syncing ? 'Sincronizando...' : label}
       </button>
       {error ? (
         <p className="alert alert--error" role="alert">

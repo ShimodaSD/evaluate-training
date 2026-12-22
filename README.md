@@ -97,6 +97,11 @@ cd apps/api && uv run alembic revision --autogenerate -m "descricao"
 | `GET` | `/api/activities?start=&end=` | Lista atividades realizadas |
 | `DELETE` | `/api/activities/{id}` | Remove uma atividade |
 | `GET` | `/api/stats` | Aderência e precisão (distância e alvo) de todo o histórico |
+| `GET` | `/api/zones` | Z2 da bike estimada pelos pedais, FC máxima, faixas da corrida e watts na mesma FC por mês |
+| `PUT` | `/api/zones/bike-z2` | Confirma a faixa de Z2 da bike (`min_w`, `max_w`) |
+| `PUT` | `/api/zones/hr-max` | Informa a FC máxima na corrida (`hr_max`; `null` volta à observada) |
+| `GET` | `/api/race` | Prova escolhida, tempo previsto hoje e o que mais limita |
+| `PUT` | `/api/race` | Define a prova (`distance_m`, `date`, `goal_s` opcional) |
 | `GET` | `/api/garmin/wellness` | Prontidão de hoje pela Garmin: VFC, FC de repouso, sono, Body Battery e estresse |
 | `POST` | `/api/recommendation/today?sport=bike` | Treino de hoje sugerido pelo Claude (`bike` ou `run`) |
 | `GET` | `/api/weeks/{data}` | Planejado x realizado da semana de treino que contém a data (começa no dia de `WEEK_START_WEEKDAY`; padrão terça) |
@@ -151,15 +156,32 @@ potência (`150-180 W`, ideal no rolo, onde a velocidade é virtual), sobre dist
 O card **Objetivos da semana** e a tabela **Evolução por objetivo** (Estatísticas) medem cada
 esporte pelo que ele deve entregar:
 
-- **Bike, ficar em Z2:** tempo dentro, acima e abaixo da sua faixa, definida no `.env` em
-  `BIKE_Z2_MIN_W` e `BIKE_Z2_MAX_W`. Usa a potência segundo a segundo do FIT em média móvel de
+- **Bike, ficar em Z2:** tempo dentro, acima e abaixo da sua faixa, confirmada na
+  tela **Evolução** (ou definida no `.env` em `BIKE_Z2_MIN_W` e `BIKE_Z2_MAX_W`). Usa a potência segundo a segundo do FIT em média móvel de
   30 s; pausas não contam. Mudar a faixa recalcula o histórico.
 - **Corrida, base aeróbica:** pace e FC médios das rodagens.
 - **Corrida, tiros e ritmo:** trechos fortes no pace alvo. É treino de qualidade o plano com
   repetições, zona 4 ou mais, ou ritmos mais de 10% diferentes. Corrida sem plano fica de fora.
 
-Pedais importados antes desta versão não têm a potência segundo a segundo. Sincronize o período
-de novo (`POST /api/garmin/sync?start=AAAA-MM-DD`) ou reenvie os arquivos para completá-los.
+Atividades importadas antes desta versão não têm os dados segundo a segundo. Em **Evolução**, use
+**Reler 16 semanas** (ou `POST /api/garmin/sync?start=AAAA-MM-DD`), ou reenvie os arquivos.
+
+### Zonas e previsão de prova
+
+A tela **Evolução** faz contas fixas, sem IA. Os estudos e os números usados estão citados no topo
+de `app/services/zones.py` e `app/services/race.py`, e na própria tela.
+
+- **Z2 da bike:** reta de FC x potência em trechos estáveis de 4 min, nos primeiros 30 min dos
+  pedais das últimas 8 semanas. A faixa vai de 72,3% a 81,4% da FC máxima na bike. O app não
+  extrapola: se a FC nunca chegou ao teto, ele diz qual pedal fazer. Só vale depois de confirmada.
+- **Previsão de prova:** parte do seu melhor trecho de 3, 5, 10 ou 21 km em 16 semanas. Usa Riegel
+  (expoente 1,07) até a meia e o modelo com volume semanal de Vickers e Vertosick na maratona. Sem
+  um trecho com FC de esforço máximo, a previsão é um piso.
+- **O que mais limita:** pausa de 7 dias ou mais em 12 semanas; senão, quanto o seu ritmo cai com a
+  distância em relação à média.
+
+São escolhas do app, não dos estudos: o mínimo de dados (3 pedais, 8 trechos, 25 W de variação) e a
+janela de 8 semanas.
 
 ## Fluxo de trabalho
 

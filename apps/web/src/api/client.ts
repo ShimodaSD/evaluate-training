@@ -1,6 +1,7 @@
 import type {
   PlannedWorkout,
   PlannedWorkoutStructure,
+  Race,
   Sport,
   TodayRecommendation,
   UploadResult,
@@ -21,8 +22,8 @@ async function request<T>(path: string, init?: RequestInit): Promise<T> {
   return response.status === 204 ? (undefined as T) : ((await response.json()) as T)
 }
 
-const json = (body: unknown): RequestInit => ({
-  method: 'POST',
+const json = (body: unknown, method = 'POST'): RequestInit => ({
+  method,
   headers: { 'Content-Type': 'application/json' },
   body: JSON.stringify(body),
 })
@@ -32,6 +33,10 @@ export const fetcher = <T>(path: string) => request<T>(path)
 export const weekKey = (day: string) => `/weeks/${day}`
 
 export const statsKey = '/stats'
+
+export const zonesKey = '/zones'
+
+export const raceKey = '/race'
 
 export const wellnessKey = (day: string) => `/garmin/wellness?day=${day}`
 
@@ -56,6 +61,16 @@ export const analyzeWeek = (day: string) =>
 export const recommendToday = (sport: 'bike' | 'run') =>
   request<TodayRecommendation>(`/recommendation/today?sport=${sport}`, { method: 'POST' })
 
-export const syncGarmin = () => request<UploadResult>('/garmin/sync', { method: 'POST' })
+export const confirmBikeZ2 = (min_w: number, max_w: number) =>
+  request<void>('/zones/bike-z2', json({ min_w, max_w }, 'PUT'))
+
+export const saveHrMax = (hr_max: number | null) =>
+  request<void>('/zones/hr-max', json({ hr_max }, 'PUT'))
+
+export const saveRace = (race: Race) => request<void>('/race', json(race, 'PUT'))
+
+/** Sem data de início, a API busca os últimos 7 dias. */
+export const syncGarmin = (start?: string) =>
+  request<UploadResult>(start ? `/garmin/sync?start=${start}` : '/garmin/sync', { method: 'POST' })
 
 export type { WeekSummary }
