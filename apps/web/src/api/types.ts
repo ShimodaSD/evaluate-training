@@ -111,7 +111,7 @@ export interface SportTotals {
 }
 
 export interface WeekGoals {
-  /** null sem pedais na semana ou sem a faixa de Z2 no .env. */
+  /** null sem pedais na semana ou sem a faixa de Z2 confirmada. */
   bike: {
     z2_min_w: number
     z2_max_w: number
@@ -204,4 +204,56 @@ export interface TodayRecommendation {
   workout: string
   reason: string
   unavailable: string[]
+}
+
+export type RaceDistance = 5000 | 10000 | 21097 | 42195
+
+export interface Race {
+  distance_m: RaceDistance
+  date: string
+  goal_s: number | null
+}
+
+export interface RaceReport {
+  race: Race | null
+  prediction: {
+    time_s: number
+    margin_s: number
+    weekly_km: number
+    effort: {
+      date: string
+      distance_m: number
+      duration_s: number
+      hr_pct: number | null
+      /** false: a FC não mostra esforço máximo, então a previsão é só um piso. */
+      hard: boolean
+    }
+  } | null
+  limiter: {
+    kind: 'consistency' | 'base' | 'speed' | 'balanced'
+    gap_days: number | null
+    fatigue_k: number | null
+  } | null
+}
+
+export interface BikeZ2Estimate {
+  status: 'ready' | 'needs_harder' | 'needs_data' | 'noisy'
+  rides: number
+  blocks: number
+  top_bpm: number | null
+  highest_bpm: number | null
+  min_w: number | null
+  max_w: number | null
+  margin_w: number | null
+}
+
+export interface ZonesReport {
+  /** observed_on null: informada por você. */
+  hr_max: { run_bpm: number; bike_bpm: number; observed_on: string | null } | null
+  bike: BikeZ2Estimate | null
+  /** Faixa em uso, confirmada na tela ou vinda do .env. */
+  bike_z2: [number, number] | null
+  run: { easy_max_bpm: number; hard_min_bpm: number; margin_bpm: number } | null
+  reference_bpm: number | null
+  progress: { month: string; watts: number; blocks: number }[]
 }

@@ -26,8 +26,8 @@ def sync_garmin(
         activity_id = str(summary["activityId"])
         name = summary.get("activityName") or activity_id
         known = db.scalar(select(Activity).where(Activity.external_id == activity_id))
-        # Pedal importado antes de o app ler a potência segundo a segundo é baixado de novo.
-        if known and (known.sport != "bike" or known.power_seconds is not None):
+        # Importada antes de o app ler os dados segundo a segundo: baixa de novo.
+        if known and (known.sport == "swim" or known.best_efforts is not None):
             skipped.append(name)
             continue
         try:

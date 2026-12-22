@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { useSWRConfig } from 'swr'
-import { deletePlannedWorkout, statsKey } from './api/client'
+import { deletePlannedWorkout, raceKey, statsKey, zonesKey } from './api/client'
 import { ActivityUpload } from './components/ActivityUpload'
 import { AdherenceHero } from './components/AdherenceHero'
 import { CoachCard } from './components/CoachCard'
@@ -13,6 +13,7 @@ import { GoalsCard } from './components/GoalsCard'
 import { HealthPage } from './components/HealthPage'
 import { NextAction } from './components/NextAction'
 import { PlanForm } from './components/PlanForm'
+import { ProgressPage } from './components/ProgressPage'
 import { StatsPage } from './components/StatsPage'
 import { TodayCard } from './components/TodayCard'
 import { useWeek } from './hooks/useWeek'
@@ -22,12 +23,13 @@ import { ChartBarsIcon } from './icons/src/icons/chart-bars'
 import { ChevronLeftIcon } from './icons/src/icons/chevron-left'
 import { ChevronRightIcon } from './icons/src/icons/chevron-right'
 import { ClipboardIcon } from './icons/src/icons/clipboard'
+import { GaugeIcon } from './icons/src/icons/gauge'
 import { HeartPulseIcon } from './icons/src/icons/heart-pulse'
 import { SidebarIcon } from './icons/src/icons/sidebar'
 import { UploadIcon } from './icons/src/icons/upload'
 
 type Panel = 'plan' | 'upload' | null
-type View = 'week' | 'stats' | 'health'
+type View = 'week' | 'stats' | 'progress' | 'health'
 
 function App() {
   const [today] = useState(() => toIsoDate(new Date()))
@@ -39,7 +41,11 @@ function App() {
   const { mutate } = useSWRConfig()
 
   const refreshWeeks = () =>
-    mutate((key) => typeof key === 'string' && (key.startsWith('/weeks/') || key === statsKey))
+    mutate(
+      (key) =>
+        typeof key === 'string' &&
+        (key.startsWith('/weeks/') || [statsKey, zonesKey, raceKey].includes(key)),
+    )
 
   async function handleDelete(id: number) {
     await deletePlannedWorkout(id)
@@ -88,6 +94,16 @@ function App() {
           >
             <ChartBarsIcon size={18} />
             <span className="sidebar__label">Estatísticas</span>
+          </button>
+          <button
+            type="button"
+            className="button button--ghost"
+            aria-pressed={view === 'progress'}
+            title={collapsed ? 'Evolução' : undefined}
+            onClick={() => setView('progress')}
+          >
+            <GaugeIcon size={18} />
+            <span className="sidebar__label">Evolução</span>
           </button>
           <button
             type="button"
@@ -157,6 +173,8 @@ function App() {
         <main>
           {view === 'stats' ? (
             <StatsPage onAddPlan={() => setPanel('plan')} />
+          ) : view === 'progress' ? (
+            <ProgressPage today={today} onChanged={refreshWeeks} />
           ) : view === 'health' ? (
             <HealthPage />
           ) : error ? (

@@ -79,10 +79,71 @@ def _power_seconds(samples: list[tuple[dt.datetime, float]]) -> dict[int, float]
     return dict(seconds)
 
 
+HR_BLOCK_MIN = 4  # estágio do teste submáximo Ekblom-Bak: a FC do último minuto já estabilizou
+STEADY_W = 10
+EFFORT_DISTANCES_M = (3000, 5000, 10000, 21097)
+MIN_PACE_S_PER_KM = 140  # mais rápido que o recorde mundial de 3 km é erro de GPS
+
+# (horário, valor, FC)
+Sample = tuple[dt.datetime, float, float | None]
+
+
+def _hr_power_blocks(samples: list[Sample]) -> list[tuple[int, float, float]]:
+    """Trechos de 4 min de potência estável: (minuto em que começa, W médios, FC do último min)."""
+    if not samples:
+        return []
+    minutes: dict[int, list[tuple[float, float]]] = defaultdict(list)
+    for time, power, hr in samples:
+        if hr:
+            minutes[int((time - samples[0][0]).total_seconds() // 60)].append((power, hr))
+    # Minuto com poucos registros é pausa ou falha do sensor.
+    means = {
+        m: (sum(p for p, _ in v) / len(v), sum(h for _, h in v) / len(v))
+        for m, v in minutes.items()
+        if len(v) >= 60 / MAX_RECORD_GAP_S
+    }
+    blocks = []
+    minute, last = 0, max(means, default=-1)
+    while minute + HR_BLOCK_MIN - 1 <= last:
+        stage = [means.get(m) for m in range(minute, minute + HR_BLOCK_MIN)]
+        watts = [s[0] for s in stage if s]
+        if len(watts) == HR_BLOCK_MIN and min(watts) > 0 and max(watts) - min(watts) <= STEADY_W:
+            blocks.append((minute, round(sum(watts) / HR_BLOCK_MIN, 1), round(stage[-1][1], 1)))
+            minute += HR_BLOCK_MIN
+        else:
+            minute += 1
+    return blocks
+
+
+def _best_efforts(samples: list[Sample]) -> dict[int, tuple[float, float | None]]:
+    """Menor tempo corrido em cada distância, com pausas, e a FC média do trecho."""
+    best: dict[int, tuple[float, float | None]] = {}
+    for target in EFFORT_DISTANCES_M:
+        first = 0
+        found: tuple[float, int, int] | None = None
+        for last, (time, distance, _) in enumerate(samples):
+            while first + 1 < last and distance - samples[first + 1][1] >= target:
+                first += 1
+            covered = distance - samples[first][1]
+            if covered < target:
+                continue
+            # Proporcional: o trecho passa um pouco da distância exata.
+            seconds = (time - samples[first][0]).total_seconds() * target / covered
+            plausible = seconds >= MIN_PACE_S_PER_KM * target / 1000
+            if plausible and (found is None or seconds < found[0]):
+                found = (seconds, first, last)
+        if found:
+            seconds, first, last = found
+            hrs = [hr for _, _, hr in samples[first : last + 1] if hr]
+            best[target] = (round(seconds, 1), round(sum(hrs) / len(hrs), 1) if hrs else None)
+    return best
+
+
 def parse_fit(content: bytes) -> ParsedActivity:
     session: dict | None = None
     laps: list[Lap] = []
-    powers: list[tuple[dt.datetime, float]] = []
+    powers: list[Sample] = []
+    distances: list[Sample] = []
 
     with fitdecode.FitReader(io.BytesIO(content)) as reader:
         for frame in reader:
@@ -105,8 +166,11 @@ def parse_fit(content: bytes) -> ParsedActivity:
                 )
             elif frame.name == "record":
                 time, power = _field(frame, "timestamp"), _field(frame, "power")
+                hr, distance = _field(frame, "heart_rate"), _field(frame, "distance")
                 if time is not None and power is not None:
-                    powers.append((time, float(power)))
+                    powers.append((time, float(power), hr))
+                if time is not None and distance is not None:
+                    distances.append((time, float(distance), hr))
             elif frame.name == "session" and session is None:
                 session = {
                     "start_time": _aware(_field(frame, "start_time")),
@@ -141,7 +205,9 @@ def parse_fit(content: bytes) -> ParsedActivity:
         avg_hr=session["avg_hr"],
         max_hr=session["max_hr"],
         avg_power_w=session["avg_power_w"],
-        power_seconds=_power_seconds(powers),
+        power_seconds=_power_seconds([(time, power) for time, power, _ in powers]),
+        hr_power_blocks=_hr_power_blocks(powers),
+        best_efforts=_best_efforts(distances),
         sport=str(session["sport"]) if session["sport"] is not None else None,
         laps=laps,
     )

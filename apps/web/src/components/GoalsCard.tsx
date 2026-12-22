@@ -2,7 +2,7 @@ import type { WeekGoals, WeekSummary } from '../api/types'
 import { formatClock, formatKm, formatPace, formatPct, formatPower } from '../lib/format'
 import { PaceLabel } from './PaceLabel'
 
-const Z2_HELP = 'Defina BIKE_Z2_MIN_W e BIKE_Z2_MAX_W no arquivo .env para medir o tempo em Z2.'
+const Z2_HELP = 'Confirme sua faixa de Zona 2 em Evolução para medir o tempo em Z2.'
 
 function Bike({ bike }: { bike: NonNullable<WeekGoals['bike']> }) {
   const total = bike.in_s + bike.above_s + bike.below_s

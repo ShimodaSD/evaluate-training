@@ -16,6 +16,10 @@ _SPORT_KEYWORDS: tuple[tuple[Sport, tuple[str, ...]], ...] = (
 )
 
 
+# Tirados dos registros do FIT; None nas atividades importadas antes de cada um existir.
+SECOND_BY_SECOND = ("power_seconds", "hr_power_blocks", "best_efforts")
+
+
 def normalize_sport(raw: str | None) -> Sport:
     """Mapeia o esporte do arquivo ou da Garmin ("running", "Biking", "lap_swimming"...)."""
     if raw is None:
@@ -40,10 +44,11 @@ def save_activity(
     """Salva a atividade; retorna None se já existir uma com o mesmo início."""
     existing = find_by_start_time(db, parsed.start_time)
     if existing is not None:
-        # Importada antes de o app ler a potência segundo a segundo: completa sem duplicar.
-        if existing.power_seconds is None and parsed.power_seconds is not None:
-            existing.power_seconds = parsed.power_seconds
-            db.commit()
+        # Importada antes de o app ler os dados segundo a segundo: completa sem duplicar.
+        for field in SECOND_BY_SECOND:
+            if getattr(existing, field) is None and getattr(parsed, field) is not None:
+                setattr(existing, field, getattr(parsed, field))
+        db.commit()
         return None
     activity = Activity(
         source=source,
@@ -56,7 +61,7 @@ def save_activity(
         avg_hr=parsed.avg_hr,
         max_hr=parsed.max_hr,
         avg_power_w=parsed.avg_power_w,
-        power_seconds=parsed.power_seconds,
+        **{field: getattr(parsed, field) for field in SECOND_BY_SECOND},
         sport=normalize_sport(parsed.sport),
         laps=[lap.model_dump(mode="json", exclude_computed_fields=True) for lap in parsed.laps],
     )

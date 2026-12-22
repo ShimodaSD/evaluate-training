@@ -24,8 +24,10 @@ def build_fit(
     sport: Sport = Sport.RUNNING,
     powers: list[int] | None = None,
     records: list[int] | None = None,
+    hrs: list[int] | None = None,
+    speed_ms: float | None = None,
 ) -> bytes:
-    """Cria um FIT com as voltas (distância m, tempo s, FC média) e a potência por segundo."""
+    """Cria um FIT com as voltas (distância m, tempo s, FC média) e os registros por segundo."""
     file_id = FileIdMessage()
     file_id.type = FileType.ACTIVITY
     file_id.manufacturer = Manufacturer.DEVELOPMENT.value
@@ -36,10 +38,15 @@ def build_fit(
     builder = FitFileBuilder(auto_define=True)
     builder.add(file_id)
 
-    for second, watts in enumerate(records or []):
+    for second in range(max(len(records or []), len(hrs or []))):
         record = RecordMessage()
         record.timestamp = _ms(start + dt.timedelta(seconds=second))
-        record.power = watts
+        if records:
+            record.power = records[second]
+        if hrs:
+            record.heart_rate = hrs[second]
+        if speed_ms:
+            record.distance = second * speed_ms
         builder.add(record)
 
     cursor = start
