@@ -183,6 +183,7 @@ export interface WellnessDay {
   body_battery_max: number | null
   stress_avg: number | null
   steps: number | null
+  levels: Partial<Record<string, SignalLevel>>
 }
 
 export interface WellnessReport {

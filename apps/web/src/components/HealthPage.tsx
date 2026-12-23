@@ -54,6 +54,82 @@ const hours = (s: number | null) =>
     : `${Math.floor(s / 3600)}h${String(Math.floor((s % 3600) / 60)).padStart(2, '0')}`
 const value = (n: number | null, unit = '') => (n == null ? '—' : `${n}${unit}`)
 
+// Faixas de app/services/wellness.py: mude lá e aqui juntos.
+const REFERENCE: { key: string; name: string; good: string; warning: string; critical: string }[] =
+  [
+    {
+      key: 'sleep',
+      name: 'Nota do sono',
+      good: '80 a 100 (bom ou excelente)',
+      warning: '60 a 79 (razoável)',
+      critical: 'Menos de 60 (ruim)',
+    },
+    {
+      key: 'hrv',
+      name: 'VFC',
+      good: 'Equilibrada: média de 7 dias dentro da sua faixa',
+      warning: 'Desequilibrada: acima ou abaixo da faixa',
+      critical: 'Baixa: bem abaixo da faixa',
+    },
+    {
+      key: 'resting_hr',
+      name: 'FC repouso',
+      good: 'Menos de 5 bpm acima da sua média',
+      warning: '5 a 9 bpm acima',
+      critical: '10 bpm ou mais acima',
+    },
+    {
+      key: 'body_battery',
+      name: 'Body Battery (máximo do dia)',
+      good: '76 a 100 (muito alta)',
+      warning: '51 a 75 (alta)',
+      critical: '50 ou menos (média ou baixa)',
+    },
+    {
+      key: 'stress',
+      name: 'Estresse (média do dia)',
+      good: '0 a 50 (repouso ou baixo)',
+      warning: '51 a 75 (médio)',
+      critical: '76 a 100 (alto)',
+    },
+  ]
+
+const SOURCES = [
+  {
+    href: 'https://www.garmin.com/en-US/blog/health/how-well-do-you-sleep/',
+    label: 'Garmin: nota do sono',
+  },
+  {
+    href: 'https://www8.garmin.com/manuals/webhelp/fenix6-6ssport/EN-US/GUID-9282196F-D969-404D-B678-F48A13D8D0CB.html',
+    label: 'Garmin: status da VFC',
+  },
+  {
+    href: 'https://www8.garmin.com/manuals/webhelp/forerunner945/EN-US/GUID-87E1392B-2C55-40B7-A1FF-3AB9252DA0A0.html',
+    label: 'Garmin: Body Battery',
+  },
+  {
+    href: 'https://www8.garmin.com/manuals/webhelp/venu/EN-US/GUID-9282196F-D969-404D-B678-F48A13D8D0CB.html',
+    label: 'Garmin: estresse',
+  },
+  {
+    href: 'https://pubmed.ncbi.nlm.nih.gov/18308872/',
+    label: 'Revisão sobre FC e excesso de treino',
+  },
+]
+
+function Rated({ level, children }: { level?: SignalLevel; children: string }) {
+  if (!level) return <td>{children}</td>
+  const Level = LEVEL[level]
+  return (
+    <td>
+      <span className={`rated rated--${Level.badge}`}>
+        <Level.Icon size={14} />
+        {children} <span className="visually-hidden">({Level.label})</span>
+      </span>
+    </td>
+  )
+}
+
 export function HealthPage() {
   const [today] = useState(() => toIsoDate(new Date()))
   const [day, setDay] = useState(today)
@@ -232,16 +308,86 @@ export function HealthPage() {
                       </button>
                     </td>
                     <td>{hours(d.sleep_s)}</td>
-                    <td>{value(d.sleep_score)}</td>
-                    <td>{value(d.hrv_last_night)}</td>
-                    <td>{value(d.resting_hr, ' bpm')}</td>
-                    <td>{value(d.body_battery_max)}</td>
-                    <td>{value(d.stress_avg)}</td>
+                    <Rated level={d.levels.sleep}>{value(d.sleep_score)}</Rated>
+                    <Rated level={d.levels.hrv}>{value(d.hrv_last_night)}</Rated>
+                    <Rated level={d.levels.resting_hr}>{value(d.resting_hr, ' bpm')}</Rated>
+                    <Rated level={d.levels.body_battery}>{value(d.body_battery_max)}</Rated>
+                    <Rated level={d.levels.stress}>{value(d.stress_avg)}</Rated>
                   </tr>
                 ))}
               </tbody>
             </table>
           </div>
+        </section>
+
+        <section className="card" aria-labelledby="health-reference-title">
+          <h2 id="health-reference-title" className="card__label">
+            O que é bom e o que é ruim
+          </h2>
+          <div
+            className="table-wrap"
+            tabIndex={0}
+            role="region"
+            aria-label="Faixas de referência de cada métrica"
+          >
+            <table className="steps">
+              <thead>
+                <tr>
+                  <th>Métrica</th>
+                  {(['good', 'warning', 'critical'] as const).map((level) => {
+                    const Level = LEVEL[level]
+                    return (
+                      <th key={level}>
+                        <span className={`rated rated--${Level.badge}`}>
+                          <Level.Icon size={14} /> {Level.label}
+                        </span>
+                      </th>
+                    )
+                  })}
+                </tr>
+              </thead>
+              <tbody>
+                {REFERENCE.map((r) => {
+                  const Metric = METRIC[r.key]
+                  return (
+                    <tr key={r.key}>
+                      <th scope="row">
+                        <span className="rated">
+                          <Metric size={16} className="signal__metric" /> {r.name}
+                        </span>
+                      </th>
+                      <td>{r.good}</td>
+                      <td>{r.warning}</td>
+                      <td>{r.critical}</td>
+                    </tr>
+                  )
+                })}
+              </tbody>
+            </table>
+          </div>
+          <p className="muted">
+            {data.resting_hr_baseline != null
+              ? `Sua FC de repouso média: ${Math.round(data.resting_hr_baseline)} bpm. `
+              : ''}
+            {data.hrv_range
+              ? `Sua faixa de VFC: ${data.hrv_range[0]}–${data.hrv_range[1]} ms. `
+              : ''}
+            O estresse de hoje só conta no veredito de amanhã, quando o dia estiver completo.
+          </p>
+          <p className="muted">
+            As faixas de sono, VFC, Body Battery e estresse são as da Garmin. Para a FC de repouso
+            não existe um corte validado em estudos: 5 bpm acima da média por alguns dias é o alerta
+            prático mais usado, e uma manhã isolada não quer dizer nada sozinha.
+          </p>
+          <ul className="muted">
+            {SOURCES.map((source) => (
+              <li key={source.href}>
+                <a href={source.href} target="_blank" rel="noreferrer">
+                  {source.label}
+                </a>
+              </li>
+            ))}
+          </ul>
         </section>
       </div>
     </>
