@@ -38,6 +38,7 @@ services:
     volumes:
       - ./apps/web/src:/app/src
       - ./apps/web/public:/app/public
+      - ./apps/web/index.html:/app/index.html
     depends_on:
       - api
 
