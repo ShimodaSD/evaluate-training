@@ -180,12 +180,14 @@ def _resting_hr_signal(day: WellnessDay, baseline: float | None) -> WellnessSign
         return None
     diff = day.resting_hr - baseline
     text = f"FC de repouso {day.resting_hr} bpm"
-    if diff < 3:
+    # Não há corte validado; ~5 bpm acima da média é o alerta prático mais citado.
+    # Revisão: https://pubmed.ncbi.nlm.nih.gov/18308872/
+    if diff < 5:
         return WellnessSignal(
             key="resting_hr", level="good", message=f"{text}, dentro da sua média ({baseline:.0f})."
         )
     message = f"{text}, {diff:.0f} acima da sua média ({baseline:.0f})."
-    if diff < 6:
+    if diff < 10:
         return WellnessSignal(key="resting_hr", level="warning", message=message)
     return WellnessSignal(
         key="resting_hr", level="critical", message=f"{message} Sinal de fadiga ou doença."
@@ -193,13 +195,13 @@ def _resting_hr_signal(day: WellnessDay, baseline: float | None) -> WellnessSign
 
 
 def _sleep_signal(day: WellnessDay) -> WellnessSignal | None:
-    if not day.sleep_s:
+    if not day.sleep_s or day.sleep_score is None:
         return None
     need = day.sleep_need_s or DEFAULT_SLEEP_NEED_S
-    score = f" (nota {day.sleep_score})" if day.sleep_score is not None else ""
-    message = f"Sono: {_hours(day.sleep_s)} de {_hours(need)} necessárias{score}."
-    ratio = day.sleep_s / need
-    level = "good" if ratio >= 0.9 else "warning" if ratio >= 0.75 else "critical"
+    message = f"Sono: {_hours(day.sleep_s)} de {_hours(need)} necessárias (nota {day.sleep_score})."
+    # Faixas da nota do sono da Garmin: 80+ bom/excelente, 60–79 razoável, abaixo de 60 ruim.
+    score = day.sleep_score
+    level = "good" if score >= 80 else "warning" if score >= 60 else "critical"
     return WellnessSignal(key="sleep", level=level, message=message)
 
 
@@ -207,7 +209,8 @@ def _body_battery_signal(day: WellnessDay) -> WellnessSignal | None:
     if day.body_battery_max is None:
         return None
     value = day.body_battery_max
-    level = "good" if value >= 75 else "warning" if value >= 50 else "critical"
+    # Faixas da Garmin: 76–100 muito alta, 51–75 alta, 0–50 média ou baixa.
+    level = "good" if value >= 76 else "warning" if value >= 51 else "critical"
     return WellnessSignal(
         key="body_battery", level=level, message=f"Body Battery chegou a {value} hoje."
     )
@@ -218,7 +221,8 @@ def _stress_signal(yesterday: WellnessDay | None) -> WellnessSignal | None:
     if yesterday is None or yesterday.stress_avg is None:
         return None
     value = yesterday.stress_avg
-    level = "good" if value <= 35 else "warning" if value <= 50 else "critical"
+    # Faixas da Garmin: 0–50 repouso ou baixo, 51–75 médio, 76–100 alto.
+    level = "good" if value <= 50 else "warning" if value <= 75 else "critical"
     return WellnessSignal(key="stress", level=level, message=f"Estresse médio de ontem: {value}.")
 
 
@@ -277,8 +281,22 @@ def build_report(today: dt.date, records: list[WellnessRecord]) -> WellnessRepor
         hrv_range=hrv_range,
         vo2max=vo2[-1] if vo2 else None,
         vo2max_change=round(vo2[-1] - vo2[0], 1) if len(vo2) > 1 else None,
-        days=[_as_day(r) for r in month],
+        days=[_rated(_as_day(r), baseline) for r in month],
     )
+
+
+def _rated(day: WellnessDay, baseline: float | None) -> WellnessDay:
+    """O dia com o nível de cada métrica; o estresse é o do próprio dia, não o de ontem."""
+    signals = (
+        _hrv_signal(day, None),
+        # shortcut: usa a média do dia escolhido para o mês inteiro; calcular por dia se divergir.
+        _resting_hr_signal(day, baseline),
+        _sleep_signal(day),
+        _body_battery_signal(day),
+        _stress_signal(day),
+    )
+    day.levels = {s.key: s.level for s in signals if s is not None}
+    return day
 
 
 def _as_day(record: WellnessRecord) -> WellnessDay:

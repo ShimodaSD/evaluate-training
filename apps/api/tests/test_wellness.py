@@ -17,7 +17,9 @@ def _day(offset: int) -> str:
     return (TODAY - dt.timedelta(days=offset)).isoformat()
 
 
-def _payloads(*, rhr_today: int, hrv_status: str, sleep_s: int, battery: int, stress: int):
+def _payloads(
+    *, rhr_today: int, hrv_status: str, sleep_s: int, battery: int, stress: int, sleep_score=85
+):
     # 10 dias de linha de base com FC de repouso 50, mais hoje.
     summaries = {
         "data": [
@@ -46,7 +48,7 @@ def _payloads(*, rhr_today: int, hrv_status: str, sleep_s: int, battery: int, st
         {
             "calendarDate": _day(0),
             "sleepTimeSeconds": sleep_s,
-            "sleepScores": {"overall": {"value": 70}},
+            "sleepScores": {"overall": {"value": sleep_score}},
             "sleepNeed": {"actual": 480},
         },
     ]
@@ -83,24 +85,35 @@ def test_dia_bom_libera_treino_forte() -> None:
     assert report.resting_hr_baseline == 50
     assert report.hrv_range == (55, 80)
     assert (report.vo2max, report.vo2max_change) == (55.5, 1.5)
-    assert report.days[-1].sleep_score == 70
+    assert report.days[-1].sleep_score == 85
 
 
 def test_sinais_ruins_pedem_recuperacao() -> None:
     report = _report(
-        **_payloads(rhr_today=57, hrv_status="LOW", sleep_s=5 * 3600, battery=40, stress=60),
+        **_payloads(
+            rhr_today=61, hrv_status="LOW", sleep_s=5 * 3600, battery=40, stress=80, sleep_score=50
+        ),
     )
 
     assert report.readiness == "recover"
     levels = {s.key: s.level for s in report.signals}
     assert levels["resting_hr"] == "critical"
     assert levels["sleep"] == "critical"
-    assert "7 acima da sua média (50)" in report.signals[1].message
+    assert "11 acima da sua média (50)" in report.signals[1].message
+    # A tabela do mês marca cada métrica do dia com as mesmas regras.
+    assert report.days[-1].levels == {
+        "hrv": "critical",
+        "resting_hr": "critical",
+        "sleep": "critical",
+        "body_battery": "critical",
+        "stress": "good",
+    }
+    assert report.days[-2].levels["stress"] == "critical"
 
 
 def test_um_sinal_ruim_pede_treino_leve() -> None:
     report = _report(
-        **_payloads(rhr_today=51, hrv_status="BALANCED", sleep_s=8 * 3600, battery=95, stress=55),
+        **_payloads(rhr_today=51, hrv_status="BALANCED", sleep_s=8 * 3600, battery=95, stress=80),
     )
 
     assert report.readiness == "easy"
@@ -244,3 +257,28 @@ def test_mes_antigo_busca_uma_vez_e_depois_le_so_do_banco(db) -> None:
     report = load_report(db, day, TODAY, _sem_garmin)
     assert report.date == day
     assert len(report.days) == 31
+
+
+@pytest.mark.parametrize(
+    ("fields", "key", "level"),
+    [
+        # Bordas das faixas da Garmin e da FC de repouso (média 50).
+        ({"stress": 50}, "stress", "good"),
+        ({"stress": 51}, "stress", "warning"),
+        ({"stress": 76}, "stress", "critical"),
+        ({"battery": 76}, "body_battery", "good"),
+        ({"battery": 51}, "body_battery", "warning"),
+        ({"battery": 50}, "body_battery", "critical"),
+        ({"sleep_score": 80}, "sleep", "good"),
+        ({"sleep_score": 60}, "sleep", "warning"),
+        ({"sleep_score": 59}, "sleep", "critical"),
+        ({"rhr_today": 54}, "resting_hr", "good"),
+        ({"rhr_today": 55}, "resting_hr", "warning"),
+        ({"rhr_today": 60}, "resting_hr", "critical"),
+    ],
+)
+def test_faixas_de_referencia(fields: dict, key: str, level: str) -> None:
+    base = {"rhr_today": 50, "hrv_status": "BALANCED", "sleep_s": 8 * 3600, "battery": 95}
+    report = _report(**_payloads(**{"stress": 25, **base, **fields}))
+
+    assert {s.key: s.level for s in report.signals}[key] == level

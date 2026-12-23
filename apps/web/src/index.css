@@ -855,6 +855,30 @@ summary:focus-visible {
   flex: 1;
 }
 
+/* Valor da tabela de saúde com o nível: cor sempre junto do ícone. */
+.rated {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  white-space: nowrap;
+}
+
+.rated svg {
+  flex: none;
+}
+
+.rated--done {
+  color: var(--good);
+}
+
+.rated--partial {
+  color: var(--warning);
+}
+
+.rated--missed {
+  color: var(--critical);
+}
+
 /* Ícones gerados (src/icons): herdam a cor do texto; não encolhem em linhas flex. */
 .button svg,
 .badge svg,

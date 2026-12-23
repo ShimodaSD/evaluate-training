@@ -1,4 +1,4 @@
-import { screen } from '@testing-library/react'
+import { screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import App from './App'
@@ -127,11 +127,12 @@ describe('App', () => {
               hrv_last_night: 70,
               hrv_status: 'BALANCED',
               sleep_s: 18000,
-              sleep_score: 60,
+              sleep_score: 55,
               sleep_need_s: 28800,
               body_battery_max: 70,
               stress_avg: 30,
               steps: 4000,
+              levels: { sleep: 'critical', hrv: 'good' },
             },
             {
               date: '2026-11-19',
@@ -144,6 +145,7 @@ describe('App', () => {
               body_battery_max: 90,
               stress_avg: 25,
               steps: 9000,
+              levels: {},
             },
           ],
         }),
@@ -155,8 +157,14 @@ describe('App', () => {
 
     expect(await screen.findByText('Dia de treino leve')).toBeInTheDocument()
     expect(screen.getByText(/1 de 2 sinais bons/)).toBeInTheDocument()
-    expect(screen.getByText('Alerta')).toBeInTheDocument()
+    expect(
+      within(screen.getByRole('region', { name: /^Sinais/ })).getByText('Alerta'),
+    ).toBeInTheDocument()
+    // Cada valor da tabela diz se é bom ou ruim, em texto além da cor.
+    expect(screen.getByRole('cell', { name: '55 (Alerta)' })).toBeInTheDocument()
     expect(screen.getByRole('cell', { name: '5h00' })).toBeInTheDocument()
+    expect(screen.getByRole('cell', { name: '76 a 100 (alto)' })).toBeInTheDocument()
+    expect(screen.getByRole('link', { name: 'Garmin: estresse' })).toBeInTheDocument()
 
     // Escolher um dia na tabela busca a prontidão daquele dia.
     await user.click(screen.getByRole('button', { name: '19 de nov' }))

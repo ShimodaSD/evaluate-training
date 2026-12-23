@@ -20,6 +20,8 @@ class WellnessDay(BaseModel):
     body_battery_max: int | None = None
     stress_avg: int | None = None
     steps: int | None = None
+    # Bom/atenção/alerta de cada métrica do dia, pelas mesmas regras dos sinais.
+    levels: dict[str, SignalLevel] = {}
 
 
 class WellnessSignal(BaseModel):
