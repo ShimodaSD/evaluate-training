@@ -17,6 +17,8 @@ def setup_logging(log_file: str) -> None:
     """Erros da API, da IA e da Garmin no console e em LOG_FILE (rotativo, 5 x 1 MB)."""
     Path(log_file).parent.mkdir(parents=True, exist_ok=True)
     formatter = logging.Formatter("%(asctime)s %(levelname)s %(name)s: %(message)s")
+    for old in log.handlers:
+        old.close()  # fecha o arquivo do log anterior antes de abrir outro
     log.handlers.clear()
     for handler in (
         logging.StreamHandler(),
