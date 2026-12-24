@@ -22,7 +22,7 @@ import datetime as dt
 import math
 from itertools import pairwise
 
-from sqlalchemy.orm import Session
+from sqlalchemy.orm import Session, undefer
 
 from app.models import Activity
 from app.schemas.progress import (
@@ -132,7 +132,8 @@ def build_race(db: Session, today: dt.date) -> RaceReport:
         distance_m=profile.race_distance_m, date=profile.race_date, goal_s=profile.race_goal_s
     )
     start = today - dt.timedelta(weeks=WINDOW_WEEKS)
-    runs = [a for a in list_activities(db, start, today) if a.sport == "run"]
+    activities = list_activities(db, start, today, [undefer(Activity.best_efforts)])
+    runs = [a for a in activities if a.sport == "run"]
     if not runs:
         return RaceReport(race=race, prediction=None, limiter=None)
     efforts = _efforts(runs, find_hr_max(db, today))

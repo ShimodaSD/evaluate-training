@@ -1,10 +1,12 @@
 from __future__ import annotations
 
 import datetime as dt
+from collections.abc import Sequence
 from zoneinfo import ZoneInfo
 
 from sqlalchemy import select
 from sqlalchemy.orm import Session
+from sqlalchemy.orm.interfaces import ORMOption
 
 from app.models import Activity
 from app.schemas.activity import ParsedActivity, Sport
@@ -72,9 +74,12 @@ def save_activity(
 
 
 def list_activities(
-    db: Session, start: dt.date | None = None, end: dt.date | None = None
+    db: Session,
+    start: dt.date | None = None,
+    end: dt.date | None = None,
+    options: Sequence[ORMOption] = (),
 ) -> list[Activity]:
-    query = select(Activity).order_by(Activity.start_time)
+    query = select(Activity).options(*options).order_by(Activity.start_time)
     if start:
         query = query.where(Activity.activity_date >= start)
     if end:
