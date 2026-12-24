@@ -117,6 +117,14 @@ def test_download_extrai_o_fit_do_zip() -> None:
     assert fake.requests[-1].headers["Accept"] == "*/*"
 
 
+def test_download_recusa_fit_grande_demais(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setattr(garmin_client, "MAX_FIT_BYTES", 10)
+    fake = FakeGarmin([], {7: _zip("7_ACTIVITY.fit", b"x" * 11)})
+
+    with fake.client() as client, pytest.raises(garmin_client.GarminError, match="maior que"):
+        client.download_fit(7)
+
+
 @pytest.fixture
 def garmin_settings(client: TestClient) -> Settings:
     settings = Settings(_env_file=None, garmin_personal_api_key="chave", garmin_base_url=BASE)
