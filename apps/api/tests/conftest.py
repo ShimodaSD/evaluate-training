@@ -16,6 +16,7 @@ from app.core.config import Settings, get_settings
 from app.db.session import Base, get_db
 from app.integrations.garmin import client as garmin_client
 from app.main import create_app
+from app.services import wellness
 
 FIXTURES = Path(__file__).parent / "fixtures"
 
@@ -24,8 +25,10 @@ FIXTURES = Path(__file__).parent / "fixtures"
 def _sem_token_em_cache() -> Iterator[None]:
     """O token da Garmin fica em memória entre requisições: cada teste começa sem ele."""
     garmin_client._tokens.clear()
+    wellness._fetched_at.clear()
     yield
     garmin_client._tokens.clear()
+    wellness._fetched_at.clear()
 
 
 @pytest.fixture

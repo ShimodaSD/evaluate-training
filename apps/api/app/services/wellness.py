@@ -8,6 +8,7 @@ from __future__ import annotations
 
 import datetime as dt
 import statistics
+import time
 from collections import defaultdict
 from collections.abc import Callable
 from concurrent.futures import ThreadPoolExecutor
@@ -26,6 +27,10 @@ MIN_BASELINE_DAYS = 7
 # Antes do relógio sincronizar a noite, só sobra o estresse de ontem: não basta para um veredito.
 MIN_SIGNALS = 3
 DEFAULT_SLEEP_NEED_S = 8 * 3600
+# A Garmin leva ~1 s por leitura: dias lidos há menos disso saem do banco.
+FRESH_S = 15 * 60
+# shortcut: memória do processo; com vários workers ou reinício, cada um lê de novo uma vez.
+_fetched_at: dict[dt.date, float] = {}
 FIELDS = (
     "resting_hr",
     "hrv_last_night",
@@ -58,7 +63,8 @@ def load_report(
 ) -> WellnessReport:
     """Lê do banco o mês do dia (e os 28 dias da linha de base); só busca na Garmin o que falta.
 
-    Vai à Garmin: a semana atual, dias ainda sem registro e dias lidos antes de terminarem.
+    Vai à Garmin: a semana atual, dias ainda sem registro e dias lidos antes de terminarem,
+    desde que não tenham sido lidos nos últimos 15 minutos.
     """
     low = min(day.replace(day=1), day - dt.timedelta(days=DAYS - 1))
     high = min(_month_end(day), today)
@@ -66,10 +72,12 @@ def load_report(
     rows = {r.date: r for r in db.scalars(query)}
 
     week_start = today - dt.timedelta(days=today.weekday())
+    now = time.monotonic()
     stale = [
         d
         for d in _dates(low, high)
-        if (r := rows.get(d)) is None or d >= week_start or r.fetched_on <= d
+        if ((r := rows.get(d)) is None or d >= week_start or r.fetched_on <= d)
+        and now - _fetched_at.get(d, -FRESH_S) >= FRESH_S
     ]
     if stale:
         with client_factory() as client:
@@ -77,6 +85,7 @@ def load_report(
         empty = dict.fromkeys(FIELDS)
         for d in _dates(stale[0], stale[-1]):
             db.merge(WellnessRecord(date=d, fetched_on=today, **{**empty, **fetched.get(d, {})}))
+            _fetched_at[d] = now
         try:
             db.commit()
         except IntegrityError:
