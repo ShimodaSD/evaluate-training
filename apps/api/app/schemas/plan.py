@@ -73,7 +73,8 @@ class PlannedWorkoutStructure(BaseModel):
 
 
 class PlanTextIn(BaseModel):
-    text: str = Field(min_length=1)
+    # Uma semana do TrainingPeaks tem ~2 mil caracteres.
+    text: str = Field(min_length=1, max_length=50_000)
 
 
 class PlannedWorkoutCreate(PlanTextIn):

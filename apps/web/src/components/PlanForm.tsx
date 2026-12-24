@@ -82,6 +82,7 @@ export function PlanForm({ defaultDate, onSaved }: Props) {
         <textarea
           required
           rows={12}
+          maxLength={50_000}
           value={text}
           placeholder={PLACEHOLDER[sport]}
           onChange={(e) => setText(e.target.value)}
