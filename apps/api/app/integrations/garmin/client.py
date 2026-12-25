@@ -21,6 +21,8 @@ SEARCH_PATH = "/activitylist-service/activities/search/activities"
 DOWNLOAD_PATH = "/download-service/files/activity/{activity_id}"
 PAGE_SIZE = 100
 TOKEN_TTL_S = 23 * 3600
+# Mesmo teto do upload manual: um ZIP pequeno pode descompactar em gigabytes.
+MAX_FIT_BYTES = 25 * 1024 * 1024
 
 # shortcut: cache por processo; com vários workers cada um troca a chave uma vez por dia.
 _tokens: dict[tuple[str, str], tuple[str, float]] = {}
@@ -89,9 +91,14 @@ class GarminClient:
         try:
             with zipfile.ZipFile(io.BytesIO(content)) as archive:
                 name = next(n for n in archive.namelist() if n.lower().endswith(".fit"))
-                return archive.read(name)
+                # Lê até o teto + 1 em vez de confiar no tamanho declarado no ZIP.
+                with archive.open(name) as member:
+                    fit = member.read(MAX_FIT_BYTES + 1)
         except (zipfile.BadZipFile, StopIteration) as exc:
             raise GarminError(f"arquivo da atividade {activity_id} sem FIT") from exc
+        if len(fit) > MAX_FIT_BYTES:
+            raise GarminError(f"FIT da atividade {activity_id} maior que 25 MB")
+        return fit
 
     def get_json(self, path: str, params: dict[str, str] | None = None) -> Any:
         """GET genérico; corpo vazio vira None (a Garmin responde assim sem dados)."""
@@ -119,7 +126,8 @@ class GarminClient:
                 method,
                 path,
                 response.status_code,
-                response.text[:2000],
+                # Curto: o bastante para a mensagem de erro, sem guardar dados de saúde no log.
+                response.text[:300],
             )
         if response.status_code in (401, 403):
             raise GarminAuthError("chave da Garmin inválida ou expirada (GARMIN_PERSONAL_API_KEY)")
