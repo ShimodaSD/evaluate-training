@@ -52,6 +52,8 @@ _DURATION_TARGET_RE = re.compile(
     rf"^(?P<duration>\d{{1,2}}:\d{{2}}(?::\d{{2}})?)\s*(?:@\s*{_PACE})?\s*$", re.IGNORECASE
 )
 _ZONE_RE = re.compile(r"^zona\s*(?P<zmin>\d+)(?:\s*-\s*zona\s*(?P<zmax>\d+))?\s*$", re.IGNORECASE)
+# Cada repetição vira um passo em memória: um número absurdo derrubaria a API.
+MAX_REPEAT = 100
 _REST_WORDS = ("pausa", "passiva", "rest", "descanso", "recovery")
 
 
@@ -88,7 +90,10 @@ class _Builder:
         if repeat_match:
             if self.current_repeat is not None:
                 raise PlanParseError("blocos 'Repeat' aninhados não são suportados", line_number)
-            self.current_repeat = RepeatBlock(repeat=int(repeat_match["count"]), steps=[])
+            count = int(repeat_match["count"])
+            if count > MAX_REPEAT:
+                raise PlanParseError(f"no máximo {MAX_REPEAT} repetições por bloco", line_number)
+            self.current_repeat = RepeatBlock(repeat=count, steps=[])
             self.repeat_indent = indent
             self.current_step = None
             return

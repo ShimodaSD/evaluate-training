@@ -78,6 +78,7 @@ def test_aceita_metros_e_virgula() -> None:
         ("1. Active\nqualquer coisa", "Linha 2: linha não reconhecida"),
         ("1. Active\nZona 2", "não tem distância nem duração"),
         ("1. Repeat 2 times\n2. Fim\n1.00 km @ 05:00 min/km", "sem passos"),
+        ("1. Repeat 999999999 times\n   1. Hard\n1.00 km @ 04:15 min/km", "no máximo 100"),
     ],
 )
 def test_erros_informam_o_problema(text: str, message: str) -> None:

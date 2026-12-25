@@ -30,6 +30,12 @@ def test_preview_com_texto_invalido(client: TestClient) -> None:
     assert "Linha 1" in response.json()["detail"]
 
 
+def test_preview_recusa_texto_gigante(client: TestClient) -> None:
+    response = client.post("/api/planned-workouts/preview", json={"text": "x" * 50_001})
+
+    assert response.status_code == 422
+
+
 def test_cria_lista_e_remove_treino_planejado(client: TestClient) -> None:
     created = client.post(
         "/api/planned-workouts",
