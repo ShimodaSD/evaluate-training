@@ -1,4 +1,5 @@
 import datetime as dt
+import time
 
 import httpx
 import pytest
@@ -8,6 +9,7 @@ from app.api.routes import garmin as garmin_route
 from app.core.config import Settings, get_settings
 from app.integrations.garmin.client import GarminClient
 from app.models.wellness import WellnessRecord
+from app.services import wellness
 from app.services.wellness import FIELDS, build_report, load_report, parse_garmin
 
 TODAY = dt.date(2026, 12, 16)
@@ -194,7 +196,7 @@ def test_rota_busca_os_dados_da_garmin(client: TestClient, monkeypatch: pytest.M
 
     seen.clear()
     assert client.get("/api/garmin/wellness", params={"day": TODAY.isoformat()}).status_code == 200
-    assert len(seen) == 4  # já tem token e o banco: só a semana atual
+    assert seen == []  # lido há menos de 15 minutos: sai do banco
 
 
 class FakeGarmin:
@@ -227,7 +229,9 @@ def _sem_garmin() -> FakeGarmin:
     raise AssertionError("não devia consultar a Garmin")
 
 
-def test_salva_no_banco_e_depois_so_atualiza_a_semana_atual(db) -> None:
+def test_salva_no_banco_e_depois_so_atualiza_a_semana_atual(
+    db, monkeypatch: pytest.MonkeyPatch
+) -> None:
     garmin = FakeGarmin()
 
     first = load_report(db, TODAY, TODAY, lambda: garmin)
@@ -237,11 +241,17 @@ def test_salva_no_banco_e_depois_so_atualiza_a_semana_atual(db) -> None:
     assert garmin.periods == ["2026-11-19/2026-12-16"]
     assert db.query(WellnessRecord).count() == 28
 
-    # Mesmo dia de novo: só a semana atual (segunda, 14/12, até hoje).
+    # Recarregar logo em seguida sai todo do banco.
+    load_report(db, TODAY, TODAY, _sem_garmin)
+
+    # 15 minutos depois: só a semana atual (segunda, 14/12, até hoje).
+    later = time.monotonic() + wellness.FRESH_S
+    monkeypatch.setattr(wellness.time, "monotonic", lambda: later)
     load_report(db, TODAY, TODAY, lambda: garmin)
     assert garmin.periods[-1] == "2026-12-14/2026-12-16"
 
     # Semana seguinte: o 16/12 foi lido no próprio dia (incompleto) e é lido de novo.
+    monkeypatch.setattr(wellness.time, "monotonic", lambda: later + wellness.FRESH_S)
     load_report(db, dt.date(2026, 12, 22), dt.date(2026, 12, 22), lambda: garmin)
     assert garmin.periods[-1] == "2026-12-16/2026-12-22"
 
