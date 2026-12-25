@@ -40,9 +40,10 @@ class Activity(Base):
     # Segundos em cada watt (média móvel de 30 s); {} = FIT sem potência, None = ainda não lido.
     power_seconds: Mapped[dict[str, float] | None] = mapped_column(JSON(none_as_null=True))
     # Trechos de 4 min de potência estável [minuto, W, bpm]; None = ainda não lido.
-    hr_power_blocks: Mapped[list | None] = mapped_column(JSON(none_as_null=True))
+    # deferred: só zones.py e race.py leem; o resto do app não carrega esses JSONs.
+    hr_power_blocks: Mapped[list | None] = mapped_column(JSON(none_as_null=True), deferred=True)
     # Melhor tempo por distância {metros: [segundos, bpm]}; None = ainda não lido.
-    best_efforts: Mapped[dict | None] = mapped_column(JSON(none_as_null=True))
+    best_efforts: Mapped[dict | None] = mapped_column(JSON(none_as_null=True), deferred=True)
     sport: Mapped[str] = mapped_column(String(50), default="run", server_default="run")
     laps: Mapped[list] = mapped_column(JSON, default=list)
     created_at: Mapped[dt.datetime] = mapped_column(

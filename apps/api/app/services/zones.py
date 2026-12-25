@@ -26,7 +26,7 @@ import statistics
 from collections import defaultdict
 
 from sqlalchemy import select
-from sqlalchemy.orm import Session
+from sqlalchemy.orm import Session, undefer
 
 from app.models import Activity
 from app.schemas.progress import BikeZ2Estimate, HrMax, MonthPower, RunZones, ZonesReport
@@ -138,7 +138,12 @@ def build_zones(db: Session, today: dt.date, bike_z2: tuple[int, int] | None) ->
     hr_max = find_hr_max(db, today)
     rides = [
         (a.activity_date, blocks)
-        for a in list_activities(db, today - dt.timedelta(days=PROGRESS_DAYS), today)
+        for a in list_activities(
+            db,
+            today - dt.timedelta(days=PROGRESS_DAYS),
+            today,
+            [undefer(Activity.hr_power_blocks)],
+        )
         if a.sport == "bike"
         and (
             blocks := [(w, bpm) for minute, w, bpm in a.hr_power_blocks or [] if minute < FRESH_MIN]
