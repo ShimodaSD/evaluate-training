@@ -13,15 +13,17 @@ router = APIRouter(prefix="/activities", tags=["atividades realizadas"])
 MAX_FILE_BYTES = 25 * 1024 * 1024
 
 
+# def, não async def: ler o FIT e gravar no banco bloqueiam; o FastAPI roda isso numa thread
+# em vez de travar todas as outras requisições.
 @router.post("/upload", response_model=UploadResult)
-async def upload(files: list[UploadFile], db: DbSession, settings: AppSettings) -> UploadResult:
+def upload(files: list[UploadFile], db: DbSession, settings: AppSettings) -> UploadResult:
     """Recebe arquivos FIT, GPX ou TCX. Atividades já existentes são ignoradas."""
     created: list[ActivityOut] = []
     skipped: list[str] = []
     errors: dict[str, str] = {}
     for upload_file in files:
         name = upload_file.filename or "arquivo"
-        content = await upload_file.read(MAX_FILE_BYTES + 1)
+        content = upload_file.file.read(MAX_FILE_BYTES + 1)
         if len(content) > MAX_FILE_BYTES:
             errors[name] = "arquivo maior que 25 MB"
             continue
