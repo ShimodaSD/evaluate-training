@@ -34,7 +34,7 @@ Objetivo de cada esporte para este atleta (avalie cada treino pelo objetivo do s
   tiros e intervalados pelo pace alvo dos passos fortes.
 
 Baseie-se só nos dados. Se faltarem dados (treino não feito, sem voltas, sem FC), diga isso em
-vez de supor. Não dê conselho médico."""
+vez de supor."""
 
 
 def analyze_week(client: anthropic.Anthropic, model: str, week: WeekSummary) -> str:

@@ -29,8 +29,7 @@ const READINESS: Record<Readiness, { Icon: Icon; title: string; action: string }
   recover: {
     Icon: XCircleIcon,
     title: 'Priorize a recuperação',
-    action:
-      'Descanse ou faça só uma caminhada. Se a FC de repouso continuar alta por dias, procure um médico.',
+    action: 'Descanse ou faça só uma caminhada.',
   },
 }
 
@@ -237,9 +236,6 @@ export function HealthPage() {
             O que fazer
           </h2>
           <p>{readiness.action}</p>
-          <p className="muted">
-            Orientação de treino com base nos dados do relógio, não um diagnóstico médico.
-          </p>
         </section>
 
         <section className="card" aria-labelledby="signals-title">

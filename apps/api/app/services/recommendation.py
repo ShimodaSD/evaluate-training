@@ -60,8 +60,7 @@ Regras:
 4. Corrida em min:ss/km; ciclismo é indoor com medidor de potência, então dê alvos em watts
    e zona (sem FTP conhecido, baseie os watts nos pedais Z2 recentes); natação em min:ss/100m.
 5. Escreva em português do Brasil, texto simples, sem Markdown. Em "reason", cite os números
-   que pesaram (ex.: "HRV 42 ms, abaixo da base de 50"). Não invente dados que não vieram e não
-   dê conselho médico."""
+   que pesaram (ex.: "HRV 42 ms, abaixo da base de 50"). Não invente dados que não vieram."""
 
 
 def collect_garmin_stats(
