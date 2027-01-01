@@ -1,7 +1,7 @@
 """Saúde e recuperação a partir dos dados diários da Garmin.
 
 Compara a manhã de hoje com a linha de base pessoal dos últimos dias e diz se o
-corpo está pronto para treinar forte. É orientação de treino, não diagnóstico.
+corpo está pronto para treinar forte.
 """
 
 from __future__ import annotations

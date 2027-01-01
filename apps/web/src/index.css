@@ -230,7 +230,7 @@ h2 {
   gap: 10px;
 }
 
-/* Logo: sol se pondo sobre o degradê quente (public/favicon.svg, também usado na aba). */
+/* Logo: o raio do Vite (public/favicon.svg, também usado na aba). */
 .brand__mark {
   flex: none;
   border-radius: 8px;
